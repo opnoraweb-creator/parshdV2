@@ -1,0 +1,943 @@
+// =========================================================
+// PARSHD V2 — CITIZEN COMPLAINT REGISTRATION
+// File: js/complaints.js
+// Firebase Project: parshdv2
+// Firestore: complaints/{complaintId}
+// Ward: wards/{wardId}
+// =========================================================
+
+import { db, storage } from "./firebase-config.js";
+
+import {
+  collection,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+import {
+  ref,
+  uploadBytes,
+  getDownloadURL
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
+
+// =========================================================
+// CONFIGURATION
+// =========================================================
+
+const MAX_IMAGES = 2;
+const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
+
+const MAX_VIDEO_SIZE = 25 * 1024 * 1024;
+const MAX_VIDEO_DURATION = 15;
+
+const State = {
+  wardId: null,
+  ward: null,
+  location: null,
+  submitting: false,
+  registeredComplaintId: null
+};
+
+// =========================================================
+// DOM HELPERS
+// =========================================================
+
+function getElement(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, value) {
+  const element = getElement(id);
+
+  if (element) {
+    element.textContent = value ?? "";
+  }
+}
+
+function showNotice(message, type = "error") {
+  const notice = getElement("formNotice");
+
+  if (!notice) return;
+
+  notice.textContent = message;
+  notice.className = `notice ${type}`;
+  notice.style.display = "block";
+}
+
+function clearNotice() {
+  const notice = getElement("formNotice");
+
+  if (!notice) return;
+
+  notice.textContent = "";
+  notice.className = "notice";
+  notice.style.display = "none";
+}
+
+function setSubmitting(value) {
+  State.submitting = value;
+
+  const button = getElement("submitComplaintButton");
+
+  if (button) {
+    button.disabled = value;
+    button.textContent = value
+      ? "शिकायत दर्ज हो रही है..."
+      : "शिकायत दर्ज करें";
+  }
+}
+
+// =========================================================
+// GET WARD ID FROM URL
+// Supports ?wardId= and ?ward=
+// =========================================================
+
+function getWardIdFromURL() {
+  const params = new URLSearchParams(location.search);
+
+  const queryWardId =
+    params.get("wardId") ||
+    params.get("ward");
+
+  if (queryWardId) {
+    return queryWardId.trim();
+  }
+
+  const parts = location.pathname
+    .split("/")
+    .filter(Boolean);
+
+  const wardIndex = parts.indexOf("ward");
+
+  if (wardIndex >= 0 && parts[wardIndex + 1]) {
+    return decodeURIComponent(parts[wardIndex + 1]).trim();
+  }
+
+  return null;
+}
+
+// =========================================================
+// LOAD AND VERIFY WARD
+// =========================================================
+
+async function loadWard() {
+  State.wardId = getWardIdFromURL();
+
+  if (!State.wardId) {
+    throw new Error(
+      "Ward की जानकारी URL में उपलब्ध नहीं है। कृपया सही Ward QR Scan करें।"
+    );
+  }
+
+  const wardRef = doc(db, "wards", State.wardId);
+  const wardSnap = await getDoc(wardRef);
+
+  if (!wardSnap.exists()) {
+    throw new Error(
+      "यह Ward उपलब्ध नहीं है। कृपया सही QR Code Scan करें।"
+    );
+  }
+
+  const ward = {
+    id: wardSnap.id,
+    ...wardSnap.data()
+  };
+
+  if (ward.active === false) {
+    throw new Error(
+      "यह Ward फिलहाल सक्रिय नहीं है।"
+    );
+  }
+
+  if (
+    ward.complaintEnabled === false ||
+    ward.complaintEnabled === "false" ||
+    ward.complaintEnabled === 0 ||
+    ward.complaintEnabled === "0"
+  ) {
+    throw new Error(
+      "इस Ward में फिलहाल शिकायत दर्ज करने की सुविधा बंद है।"
+    );
+  }
+
+  const parshadId = String(
+    ward.parshadId || ""
+  ).trim();
+
+  if (!parshadId) {
+    throw new Error(
+      "इस Ward के लिए अधिकृत Parshad उपलब्ध नहीं है।"
+    );
+  }
+
+  State.ward = ward;
+
+  renderWardInfo();
+}
+
+// =========================================================
+// WARD INFORMATION
+// =========================================================
+
+function renderWardInfo() {
+  const ward = State.ward;
+
+  if (!ward) return;
+
+  const wardNumber =
+    ward.wardNumber ||
+    ward.number ||
+    "—";
+
+  const location = [
+    ward.stateName,
+    ward.districtName,
+    ward.subdivisionName,
+    ward.localBodyName
+  ].filter(Boolean).join(" · ");
+
+  const info = getElement("wardInfo");
+
+  if (info) {
+    info.textContent =
+      `Ward ${wardNumber}` +
+      (location ? ` · ${location}` : "");
+  }
+}
+
+// =========================================================
+// VALIDATE TEXT FIELDS
+// =========================================================
+
+function getFormData() {
+  const citizenName = getElement("citizenName")
+    ?.value.trim() || "";
+
+  const citizenPhone = getElement("citizenPhone")
+    ?.value.trim().replace(/\D/g, "") || "";
+
+  const address = getElement("citizenAddress")
+    ?.value.trim() || "";
+
+  const complaintText = getElement("complaintText")
+    ?.value.trim() || "";
+
+  if (citizenName.length < 2) {
+    throw new Error("कृपया अपना सही नाम दर्ज करें।");
+  }
+
+  if (citizenName.length > 80) {
+    throw new Error("नाम अधिकतम 80 अक्षरों का हो सकता है।");
+  }
+
+  if (!/^[6-9]\d{9}$/.test(citizenPhone)) {
+    throw new Error("कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।");
+  }
+
+  if (!address) {
+    throw new Error("कृपया अपना पूरा पता दर्ज करें।");
+  }
+
+  if (address.length > 500) {
+    throw new Error("पता अधिकतम 500 अक्षरों का हो सकता है।");
+  }
+
+  if (complaintText.length < 5) {
+    throw new Error("कृपया अपनी शिकायत का विवरण लिखें।");
+  }
+
+  if (complaintText.length > 3000) {
+    throw new Error("शिकायत अधिकतम 3000 अक्षरों की हो सकती है।");
+  }
+
+  return {
+    citizenName,
+    citizenPhone,
+    address,
+    complaintText
+  };
+}
+
+// =========================================================
+// SELECTED MEDIA
+// =========================================================
+
+function getSelectedPhotos() {
+  const input = getElement("complaintPhotos");
+
+  return Array.from(input?.files || []);
+}
+
+function getSelectedVideo() {
+  const input = getElement("complaintVideo");
+
+  return input?.files?.[0] || null;
+}
+
+// =========================================================
+// IMAGE VALIDATION
+// =========================================================
+
+function validatePhotos(photos) {
+  if (photos.length > MAX_IMAGES) {
+    throw new Error("अधिकतम 2 फोटो अपलोड कर सकते हैं।");
+  }
+
+  for (const file of photos) {
+    if (!file.type.startsWith("image/")) {
+      throw new Error("कृपया केवल image files चुनें।");
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      throw new Error(
+        `${file.name}: एक फोटो अधिकतम 15 MB की हो सकती है।`
+      );
+    }
+  }
+}
+
+// =========================================================
+// VIDEO DURATION
+// =========================================================
+
+function getVideoDuration(file) {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    const objectURL = URL.createObjectURL(file);
+
+    video.preload = "metadata";
+
+    video.onloadedmetadata = () => {
+      const duration = video.duration;
+
+      URL.revokeObjectURL(objectURL);
+      resolve(duration);
+    };
+
+    video.onerror = () => {
+      URL.revokeObjectURL(objectURL);
+
+      reject(
+        new Error("वीडियो की अवधि पढ़ी नहीं जा सकी।")
+      );
+    };
+
+    video.src = objectURL;
+  });
+}
+
+// =========================================================
+// VALIDATE VIDEO
+// =========================================================
+
+async function validateVideo(video) {
+  if (!video) return;
+
+  if (!video.type.startsWith("video/")) {
+    throw new Error("कृपया सही वीडियो फाइल चुनें।");
+  }
+
+  if (video.size > MAX_VIDEO_SIZE) {
+    throw new Error("वीडियो अधिकतम 25 MB का हो सकता है।");
+  }
+
+  const duration = await getVideoDuration(video);
+
+  if (
+    !Number.isFinite(duration) ||
+    duration <= 0
+  ) {
+    throw new Error("वीडियो की अवधि सही नहीं है।");
+  }
+
+  if (duration > MAX_VIDEO_DURATION) {
+    throw new Error("वीडियो अधिकतम 15 सेकंड का हो सकता है।");
+  }
+}
+
+// =========================================================
+// VALIDATE ALL MEDIA
+// =========================================================
+
+async function validateMedia(photos, video) {
+  validatePhotos(photos);
+  await validateVideo(video);
+}
+
+// =========================================================
+// GPS LOCATION
+// =========================================================
+
+function getCurrentLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(
+        new Error("आपके डिवाइस में GPS उपलब्ध नहीं है।")
+      );
+
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy || null
+        });
+      },
+
+      (error) => {
+        let message = "लोकेशन प्राप्त नहीं हो सकी।";
+
+        if (error.code === 1) {
+          message = "लोकेशन permission नहीं मिली।";
+        } else if (error.code === 2) {
+          message = "डिवाइस की लोकेशन उपलब्ध नहीं है।";
+        } else if (error.code === 3) {
+          message = "लोकेशन प्राप्त करने में समय समाप्त हो गया।";
+        }
+
+        reject(new Error(message));
+      },
+
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      }
+    );
+  });
+}
+
+// =========================================================
+// GET GPS BUTTON
+// =========================================================
+
+async function captureLocation() {
+  const button = getElement("getLocationButton");
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "लोकेशन प्राप्त हो रही है...";
+  }
+
+  setText("locationStatus", "कृपया GPS permission दें...");
+
+  try {
+    State.location = await getCurrentLocation();
+
+    setText(
+      "locationStatus",
+      "✓ लोकेशन सफलतापूर्वक प्राप्त हो गई।"
+    );
+
+    if (button) {
+      button.textContent = "✓ लोकेशन प्राप्त हुई";
+    }
+
+  } catch (error) {
+    State.location = null;
+
+    setText(
+      "locationStatus",
+      error.message + " आप बिना GPS के भी शिकायत दर्ज कर सकते हैं।"
+    );
+
+    if (button) {
+      button.textContent = "📍 दोबारा प्रयास करें";
+    }
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+    }
+  }
+}
+
+// =========================================================
+// PUBLIC COMPLAINT ID
+// =========================================================
+
+function createPublicComplaintId(wardNumber) {
+  const now = new Date();
+
+  const year = String(now.getFullYear()).slice(-2);
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+
+  const suffix = random[0]
+    .toString(36)
+    .toUpperCase()
+    .slice(0, 7)
+    .padStart(7, "0");
+
+  const safeWard = String(wardNumber || "WARD")
+    .replace(/[^a-zA-Z0-9-]/g, "")
+    .slice(0, 12);
+
+  return `P-${safeWard}-${year}${month}${day}-${suffix}`;
+}
+
+// =========================================================
+// FILE EXTENSION
+// =========================================================
+
+function getFileExtension(file) {
+  const nameParts = String(file.name || "").split(".");
+  const extension = nameParts.length > 1
+    ? nameParts.pop().toLowerCase()
+    : "";
+
+  return extension.replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
+}
+
+// =========================================================
+// UPLOAD ONE FILE
+// =========================================================
+
+async function uploadComplaintFile(
+  file,
+  wardId,
+  complaintId,
+  mediaType,
+  index = 1
+) {
+  const extension = getFileExtension(file);
+
+  const filePath =
+    `complaints/${wardId}/${complaintId}/${mediaType}-${index}.${extension}`;
+
+  const fileRef = ref(storage, filePath);
+
+  const metadata = {
+    contentType: file.type || "application/octet-stream",
+
+    customMetadata: {
+      wardId: String(wardId),
+      complaintId: String(complaintId),
+      mediaType
+    }
+  };
+
+  const snapshot = await uploadBytes(
+    fileRef,
+    file,
+    metadata
+  );
+
+  const downloadURL = await getDownloadURL(snapshot.ref);
+
+  return {
+    name: file.name,
+    path: filePath,
+    url: downloadURL,
+    size: file.size,
+    contentType: file.type || ""
+  };
+}
+
+// =========================================================
+// UPLOAD ALL MEDIA
+// =========================================================
+
+async function uploadComplaintMedia(
+  photos,
+  video,
+  wardId,
+  complaintId
+) {
+  const uploadedImages = [];
+
+  for (let i = 0; i < photos.length; i++) {
+    const uploaded = await uploadComplaintFile(
+      photos[i],
+      wardId,
+      complaintId,
+      "image",
+      i + 1
+    );
+
+    uploadedImages.push(uploaded);
+  }
+
+  let uploadedVideo = null;
+
+  if (video) {
+    uploadedVideo = await uploadComplaintFile(
+      video,
+      wardId,
+      complaintId,
+      "video",
+      1
+    );
+
+    uploadedVideo.duration = await getVideoDuration(video);
+  }
+
+  return {
+    images: uploadedImages,
+    video: uploadedVideo
+  };
+}
+
+// =========================================================
+// CREATE COMPLAINT DOCUMENT
+// =========================================================
+
+async function createComplaint(formData, photos, video) {
+  const ward = State.ward;
+
+  if (!ward || !State.wardId) {
+    throw new Error("Ward की जानकारी उपलब्ध नहीं है।");
+  }
+
+  // Re-read the Ward immediately before submission.
+  // This checks whether the Ward is still active.
+
+  const wardRef = doc(db, "wards", State.wardId);
+  const latestWardSnap = await getDoc(wardRef);
+
+  if (!latestWardSnap.exists()) {
+    throw new Error("यह Ward अब उपलब्ध नहीं है।");
+  }
+
+  const latestWard = latestWardSnap.data();
+
+  if (
+    latestWard.active === false ||
+    latestWard.complaintEnabled === false ||
+    latestWard.complaintEnabled === "false" ||
+    latestWard.complaintEnabled === 0 ||
+    latestWard.complaintEnabled === "0"
+  ) {
+    throw new Error("इस Ward में शिकायत दर्ज करने की सुविधा उपलब्ध नहीं है।");
+  }
+
+  const parshadId = String(
+    latestWard.parshadId || ""
+  ).trim();
+
+  if (!parshadId) {
+    throw new Error("इस Ward का अधिकृत Parshad उपलब्ध नहीं है।");
+  }
+
+  const wardNumber =
+    latestWard.wardNumber ||
+    latestWard.number ||
+    "—";
+
+  const complaintRef = doc(collection(db, "complaints"));
+  const complaintId = complaintRef.id;
+
+  const publicComplaintId = createPublicComplaintId(wardNumber);
+
+  const complaintData = {
+    complaintId,
+    publicComplaintId,
+
+    // Derived from the currently loaded Ward record.
+    wardId: State.wardId,
+    parshadId,
+
+    wardNumber: String(wardNumber),
+
+    stateId: latestWard.stateId || "",
+    stateName: latestWard.stateName || "",
+
+    districtId: latestWard.districtId || "",
+    districtName: latestWard.districtName || "",
+
+    subdivisionId: latestWard.subdivisionId || "",
+    subdivisionName: latestWard.subdivisionName || "",
+
+    localBodyId: latestWard.localBodyId || "",
+    localBodyName: latestWard.localBodyName || "",
+
+    citizenName: formData.citizenName,
+    citizenPhone: formData.citizenPhone,
+    address: formData.address,
+    complaintText: formData.complaintText,
+
+    location: State.location || null,
+
+    media: {
+      images: [],
+      video: null
+    },
+
+    mediaUploadStatus:
+      photos.length || video ? "pending" : "not_required",
+
+    status: "new",
+
+    createdAt: serverTimestamp(),
+    solvedAt: null
+  };
+
+  // Save the complaint first.
+  // The complaint remains saved even if media upload fails.
+
+  await setDoc(complaintRef, complaintData);
+
+  let mediaUploadError = null;
+
+  if (photos.length || video) {
+    try {
+      const media = await uploadComplaintMedia(
+        photos,
+        video,
+        State.wardId,
+        complaintId
+      );
+
+      await updateDoc(complaintRef, {
+        media,
+        mediaUploadStatus: "completed"
+      });
+
+    } catch (error) {
+      console.error("Media upload failed:", error);
+
+      mediaUploadError = error;
+
+      try {
+        await updateDoc(complaintRef, {
+          mediaUploadStatus: "failed"
+        });
+      } catch (updateError) {
+        console.error(
+          "Could not update media status:",
+          updateError
+        );
+      }
+    }
+  }
+
+  return {
+    complaintId,
+    publicComplaintId,
+    wardId: State.wardId,
+    status: "new",
+    mediaUploadError
+  };
+}
+
+// =========================================================
+// SHOW SUCCESS
+// =========================================================
+
+function showSuccess(result) {
+  State.registeredComplaintId = result.complaintId;
+
+  const form = getElement("complaintForm");
+  const resultBox = getElement("complaintResult");
+
+  if (form) {
+    form.style.display = "none";
+  }
+
+  setText(
+    "publicComplaintId",
+    result.publicComplaintId
+  );
+
+  if (resultBox) {
+    resultBox.style.display = "block";
+  }
+
+  if (result.mediaUploadError) {
+    showNotice(
+      "आपकी शिकायत दर्ज हो गई है, लेकिन फोटो/वीडियो अपलोड नहीं हो सके। आपकी शिकायत सुरक्षित है।",
+      "error"
+    );
+  } else {
+    showNotice(
+      "आपकी शिकायत सफलतापूर्वक दर्ज हो गई है।",
+      "success"
+    );
+  }
+
+  const trackButton = getElement("trackNowButton");
+
+  if (trackButton) {
+    trackButton.onclick = () => {
+      const params = new URLSearchParams({
+        wardId: State.wardId,
+        complaintId: result.complaintId
+      });
+
+      location.href = `track.html?${params.toString()}`;
+    };
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+// =========================================================
+// SUBMIT FORM
+// =========================================================
+
+async function handleSubmit(event) {
+  event.preventDefault();
+
+  if (State.submitting) return;
+
+  clearNotice();
+
+  try {
+    if (!State.ward) {
+      throw new Error("Ward की जानकारी अभी लोड नहीं हुई है।");
+    }
+
+    const formData = getFormData();
+
+    const photos = getSelectedPhotos();
+    const video = getSelectedVideo();
+
+    await validateMedia(photos, video);
+
+    setSubmitting(true);
+
+    const result = await createComplaint(
+      formData,
+      photos,
+      video
+    );
+
+    showSuccess(result);
+
+  } catch (error) {
+    console.error("Complaint registration error:", error);
+
+    showNotice(
+      error.message || "शिकायत दर्ज नहीं हो सकी। कृपया दोबारा प्रयास करें।",
+      "error"
+    );
+
+  } finally {
+    setSubmitting(false);
+  }
+}
+
+// =========================================================
+// PHOTO PREVIEW
+// =========================================================
+
+function renderPhotoPreview() {
+  const files = getSelectedPhotos();
+  const container = getElement("photoPreview");
+
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  for (const file of files) {
+    const item = document.createElement("div");
+    item.className = "preview-item";
+
+    const image = document.createElement("img");
+    image.alt = "Selected complaint photo";
+    image.src = URL.createObjectURL(file);
+
+    const name = document.createElement("div");
+    name.textContent = file.name;
+
+    item.append(image, name);
+    container.appendChild(item);
+  }
+}
+
+// =========================================================
+// VIDEO PREVIEW
+// =========================================================
+
+function renderVideoPreview() {
+  const file = getSelectedVideo();
+  const container = getElement("videoPreview");
+
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  if (!file) return;
+
+  const item = document.createElement("div");
+  item.className = "preview-item";
+
+  const video = document.createElement("video");
+  video.controls = true;
+  video.preload = "metadata";
+  video.src = URL.createObjectURL(file);
+
+  const name = document.createElement("div");
+  name.textContent = file.name;
+
+  item.append(video, name);
+  container.appendChild(item);
+}
+
+// =========================================================
+// INITIALIZE
+// =========================================================
+
+async function initializeComplaintPage() {
+  const form = getElement("complaintForm");
+
+  if (form) {
+    form.addEventListener("submit", handleSubmit);
+  }
+
+  getElement("getLocationButton")
+    ?.addEventListener("click", captureLocation);
+
+  getElement("complaintPhotos")
+    ?.addEventListener("change", renderPhotoPreview);
+
+  getElement("complaintVideo")
+    ?.addEventListener("change", renderVideoPreview);
+
+  try {
+    await loadWard();
+
+  } catch (error) {
+    console.error("Ward loading failed:", error);
+
+    showNotice(
+      error.message || "Ward की जानकारी लोड नहीं हो सकी।",
+      "error"
+    );
+
+    const form = getElement("complaintForm");
+
+    if (form) {
+      form.style.display = "none";
+    }
+
+    setText("wardInfo", "Ward उपलब्ध नहीं है।");
+  }
+}
+
+// =========================================================
+// GLOBAL API
+// =========================================================
+
+window.ParshdComplaintForm = {
+  getWard: () => State.ward,
+  getLocation: () => State.location,
+  reload: initializeComplaintPage
+};
+
+document.addEventListener(
+  "DOMContentLoaded",
+  initializeComplaintPage
+);
