@@ -1,0 +1,336 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+
+  <title>Create Parshad Account | Parshd</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f8fafc;
+      color: #111827;
+      font-family: Arial, sans-serif;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 25px 14px;
+    }
+
+    .box {
+      width: 100%;
+      max-width: 560px;
+      height: fit-content;
+      padding: 26px 22px;
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 17px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.06);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 25px;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .section-title {
+      margin: 24px 0 15px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 17px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 47px;
+      padding: 11px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
+      background: white;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: #111827;
+      box-shadow: 0 0 0 3px rgba(17,24,39,.07);
+    }
+
+    .location-control {
+      display: flex;
+      gap: 8px;
+    }
+
+    .location-control select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .add-btn {
+      flex-shrink: 0;
+      padding: 0 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .help {
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+
+    .notice {
+      display: none;
+      padding: 12px;
+      margin: 14px 0;
+      border-radius: 9px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .notice.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .notice.success {
+      display: block;
+      background: #f0fdf4;
+      color: #166534;
+    }
+
+    .preview {
+      padding: 13px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .submit-placeholder {
+      margin-top: 20px;
+      padding: 14px;
+      text-align: center;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .login-link {
+      display: block;
+      margin-top: 20px;
+      text-align: center;
+      color: #374151;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    @media(max-width:480px) {
+      .box { padding: 22px 16px; }
+      .location-control { gap: 6px; }
+      .add-btn { padding: 0 9px; font-size: 12px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<main class="page">
+
+  <section class="box">
+
+    <header class="header">
+      <h1>Create Parshad Account</h1>
+      <p class="subtitle">
+        अपना Parshad registration विवरण भरें।
+      </p>
+    </header>
+
+    <form id="registerForm">
+
+      <h2 class="section-title">Personal Information</h2>
+
+      <div class="form-group">
+        <label for="name">Parshad Name</label>
+        <input id="name" type="text" maxlength="80"
+          placeholder="Enter full name" autocomplete="name" required>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" type="email"
+          placeholder="Enter email" autocomplete="email" required>
+      </div>
+
+      <div class="form-group">
+        <label for="mobile">Mobile Number</label>
+        <input id="mobile" type="tel" inputmode="numeric"
+          maxlength="10" placeholder="10 digit mobile number" required>
+      </div>
+
+      <h2 class="section-title">Location Information</h2>
+
+      <div class="form-group">
+        <label for="stateSelect">State / Union Territory</label>
+        <div class="location-control">
+          <select id="stateSelect" required>
+            <option value="">Loading States...</option>
+          </select>
+          <button type="button" class="add-btn" id="addState">
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="districtSelect">District</label>
+        <div class="location-control">
+          <select id="districtSelect" disabled required>
+            <option value="">पहले State चुनें</option>
+          </select>
+          <button type="button" class="add-btn" id="addDistrict" disabled>
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="subdivisionSelect">Tehsil / Block / Taluk / Mandal</label>
+
+        <div class="location-control">
+          <select id="subdivisionSelect" disabled required>
+            <option value="">पहले District चुनें</option>
+          </select>
+
+          <button type="button" class="add-btn" id="addSubdivision" disabled>
+            + Add
+          </button>
+        </div>
+
+        <p class="help">
+          अपने क्षेत्र के अनुसार सही administrative subdivision चुनें।
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="subdivisionType">Subdivision Type</label>
+        <select id="subdivisionType" required>
+          <option value="tehsil">Tehsil</option>
+          <option value="block">Block</option>
+          <option value="taluk">Taluk</option>
+          <option value="mandal">Mandal</option>
+          <option value="subdivision">Subdivision</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="localBodySelect">Local Body</label>
+
+        <div class="location-control">
+          <select id="localBodySelect" disabled required>
+            <option value="">पहले Tehsil / Block चुनें</option>
+          </select>
+
+          <button type="button" class="add-btn" id="addLocalBody" disabled>
+            + Add
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="localBodyType">Local Body Type</label>
+        <select id="localBodyType" required>
+          <option value="municipal_corporation">Municipal Corporation</option>
+          <option value="municipality">Municipality</option>
+          <option value="municipal_council">Municipal Council</option>
+          <option value="nagar_panchayat">Nagar Panchayat</option>
+          <option value="gram_panchayat">Gram Panchayat</option>
+          <option value="cantonment">Cantonment Board</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="ward">Ward Number</label>
+        <input id="ward" type="text" maxlength="30"
+          placeholder="Example: 44" required>
+      </div>
+
+      <div class="form-group">
+        <label for="area">Area / Ward Name</label>
+        <input id="area" type="text" maxlength="120"
+          placeholder="Enter area or Ward name" required>
+      </div>
+
+      <h2 class="section-title">Location Preview</h2>
+
+      <div class="preview" id="locationPreview">
+        State → District → Tehsil/Block → Local Body → Ward
+      </div>
+
+      <div id="geoNotice" class="notice"></div>
+
+      <div class="submit-placeholder">
+        Location selection module तैयार है। Account creation और
+        password registration अंतिम Authentication phase में जोड़े जाएँगे।
+      </div>
+
+    </form>
+
+    <a href="./index.html" class="login-link">
+      Already have an account? Login
+    </a>
+
+  </section>
+
+</main>
+
+<script type="module" src="./register-geo.js"></script>
+
+</body>
+</html>
