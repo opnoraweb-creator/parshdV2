@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // DENY BY DEFAULT until upload paths, auth roles, MIME types and size
+    // limits are finalized and tested.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b32">
+  <title>Parshd — जनसेवा पोर्टल</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">PARSHD<span>.</span></a>
+    <a class="login-link" href="./auth/login.html">Login</a>
+  </header>
+  <main class="hero">
+    <div class="eyebrow">आपके वार्ड की आवाज़</div>
+    <h1>आपकी समस्या,<br><span>हमारी प्राथमिकता।</span></h1>
+    <p>अपने वार्ड की शिकायत दर्ज करें और उसकी स्थिति आसानी से ट्रैक करें।</p>
+    <div class="actions">
+      <a class="btn primary" href="./complaint/new.html">शिकायत दर्ज करें</a>
+      <a class="btn secondary" href="./complaint/track.html">शिकायत ट्रैक करें</a>
+    </div>
+    <section class="notice">
+      <strong>Parshd V2</strong>
+      <p>नया नागरिक सेवा पोर्टल तैयार किया जा रहा है। लॉगिन और शिकायत सेवाएँ Firebase configuration और सुरक्षा नियम सेट होने के बाद सक्रिय होंगी।</p>
+    </section>
+  </main>
+  <footer>© <span id="year"></span> Parshd. सभी अधिकार सुरक्षित।</footer>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

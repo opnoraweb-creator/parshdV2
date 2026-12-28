@@ -1,0 +1,10 @@
+// Copy this file to js/firebase-config.js and add your PARSHDV2 web app config.
+// Never put service-account credentials or Razorpay secret keys in frontend files.
+export const firebaseConfig = {
+  apiKey: "YOUR_PARSHDV2_WEB_API_KEY",
+  authDomain: "parshdv2.firebaseapp.com",
+  projectId: "parshdv2",
+  storageBucket: "parshdv2.firebasestorage.app",
+  messagingSenderId: "981709483376",
+  appId: "1:981709483376:web:455eb3804255531fcb73b5"
+};
