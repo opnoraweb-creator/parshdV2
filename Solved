@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+
+  <title>हल हुई शिकायतें | Parshd</title>
+
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+
+  <style>
+    .solved-container {
+      width: min(850px, 94%);
+      margin: 35px auto;
+    }
+
+    .solved-header {
+      margin-bottom: 22px;
+    }
+
+    .solved-header h1 {
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+
+    .solved-header p {
+      color: #64748b;
+    }
+
+    .solved-summary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #dcfce7;
+      color: #166534;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .solved-summary strong {
+      font-size: 25px;
+    }
+
+    .solved-list {
+      display: grid;
+      gap: 15px;
+    }
+
+    .solved-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid #e2e8f0;
+      border-radius: 13px;
+      padding: 19px;
+      box-shadow: 0 3px 14px rgba(0,0,0,.04);
+    }
+
+    .solved-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .solved-id {
+      font-size: 13px;
+      color: #64748b;
+      overflow-wrap: anywhere;
+    }
+
+    .solved-badge {
+      background: #dcfce7;
+      color: #166534;
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .solved-card h3 {
+      font-size: 17px;
+      margin: 10px 0;
+    }
+
+    .solved-description {
+      color: #475569;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .solved-meta {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .solved-message {
+      display: none;
+      padding: 18px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      color: #475569;
+      text-align: center;
+      margin: 18px 0;
+    }
+
+    .solved-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .solved-actions button {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #0f172a;
+      color: white;
+      cursor: pointer;
+    }
+
+    .solved-footer {
+      text-align: center;
+      margin-top: 25px;
+    }
+
+    .solved-footer a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    @media(max-width:480px) {
+      .solved-card {
+        padding: 15px;
+      }
+
+      .solved-header h1 {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="solved-container">
+
+    <header class="solved-header">
+      <h1>हल हुई शिकायतें</h1>
+      <p>
+        इस Ward में जिन शिकायतों का समाधान हो चुका है,
+        उनकी जानकारी यहाँ देखें।
+      </p>
+    </header>
+
+    <section class="solved-summary">
+      <strong id="solvedCount">0</strong>
+      <div>
+        <b>शिकायतों का समाधान</b>
+        <div>इस Ward में हल हुई शिकायतें</div>
+      </div>
+    </section>
+
+    <div class="solved-actions">
+      <span id="wardInformation">Ward जानकारी लोड हो रही है...</span>
+
+      <button type="button" id="refreshSolved">
+        ↻ Refresh
+      </button>
+    </div>
+
+    <div id="solvedMessage" class="solved-message">
+      जानकारी लोड हो रही है...
+    </div>
+
+    <section id="solvedList" class="solved-list"></section>
+
+    <footer class="solved-footer">
+      <a id="backToWard" href="./index.html">
+        ← Ward Portal पर वापस जाएँ
+      </a>
+    </footer>
+
+  </main>
+
+  <script type="module" src="./js/solved.js"></script>
+
+</body>
+</html>
