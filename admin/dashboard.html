@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Parshd">
+    <meta name="description" content="Parshd Parshad dashboard — ward profile and citizen complaint management.">
+    <title>Parshd | Parshad Dashboard</title>
+    <link rel="manifest" href="../manifest.json">
+    <link rel="apple-touch-icon" href="../assets/icons/icon-192.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+    <style>
+        *{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;min-height:100%;background:#fff}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111827;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}button{font:inherit}.dashboard{width:100%;min-height:100vh;min-height:100dvh;background:#fff}.dashboard-header{position:sticky;top:0;z-index:100;width:100%;border-bottom:1px solid #e5e7eb;background:#fff}.header-inner{width:100%;max-width:1250px;min-height:70px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{display:flex;align-items:center;gap:11px;min-width:0}.brand-logo{width:44px;height:44px;border-radius:11px;object-fit:contain;flex-shrink:0}.brand-title{margin:0;font-size:20px;line-height:1.2;font-weight:750;color:#111827}.brand-subtitle{margin:3px 0 0;font-size:12px;color:#6b7280}.header-actions{display:flex;align-items:center;gap:9px}.header-button{min-height:40px;padding:0 13px;border:1px solid #e5e7eb;border-radius:9px;background:#fff;color:#374151;font-size:14px;font-weight:600;cursor:pointer}.header-button:hover{background:#f9fafb}.logout-button{border-color:#fecaca;color:#b91c1c}.dashboard-main{width:100%;max-width:1250px;margin:0 auto;padding:25px 20px 40px}.welcome-section{margin-bottom:23px}.welcome-title{margin:0;font-size:27px;line-height:1.25;font-weight:750;color:#111827;overflow-wrap:anywhere}.welcome-text{margin:7px 0 0;font-size:14px;line-height:1.5;color:#6b7280}.profile-card{width:100%;padding:22px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:25px;margin-bottom:24px}.profile-info{display:flex;align-items:center;gap:20px;min-width:0;flex:1}.profile-media{width:120px;display:flex;flex-direction:column;align-items:center;flex-shrink:0}.party-logo-circle{width:44px;height:44px;border-radius:50%;border:1px solid #e5e7eb;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:9px;box-shadow:0 2px 7px rgba(0,0,0,.06)}.party-logo-circle img{width:100%;height:100%;object-fit:cover}.profile-photo{width:100px;height:100px;border-radius:50%;object-fit:cover;border:2px solid #e5e7eb;background:#f8fafc;display:block}.profile-details{min-width:0}.profile-name{margin:0;font-size:22px;font-weight:750;color:#111827;overflow-wrap:anywhere}.profile-meta{margin:7px 0 0;font-size:14px;color:#6b7280;line-height:1.6;overflow-wrap:anywhere}.profile-status{display:inline-flex;align-items:center;margin-top:9px;padding:5px 10px;border-radius:999px;background:#f0fdf4;color:#15803d;font-size:12px;font-weight:650}.profile-status.is-off{background:#fff7ed;color:#c2410c}.edit-profile-button{min-height:43px;padding:0 15px;border:1px solid #d1d5db;border-radius:9px;background:#fff;color:#111827;font-size:14px;font-weight:650;cursor:pointer;flex-shrink:0}.edit-profile-button:hover{background:#f9fafb}.section-title{margin:0 0 13px;font-size:19px;font-weight:700;color:#111827}.stats-grid{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:27px}.stat-card{min-width:0;padding:20px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;text-align:left;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}.stat-card:hover{transform:translateY(-2px);box-shadow:0 7px 22px rgba(0,0,0,.06)}.stat-label{margin:0;font-size:14px;color:#6b7280}.stat-number{margin:8px 0 0;font-size:30px;line-height:1;font-weight:750;color:#111827}.actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:27px}.action-card{width:100%;min-height:90px;padding:17px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer}.action-card:hover{background:#fafafa}.action-icon{width:45px;height:45px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#f3f4f6;font-size:20px;flex-shrink:0}.action-content{min-width:0}.action-title{margin:0;font-size:15px;font-weight:700;color:#111827}.action-description{margin:4px 0 0;font-size:12px;line-height:1.4;color:#6b7280}.complaints-section{width:100%;border:1px solid #e5e7eb;border-radius:15px;background:#fff;overflow:hidden}.complaints-header{padding:18px 20px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:15px}.complaints-title{margin:0;font-size:18px;font-weight:700}.view-all-button{border:0;background:transparent;color:#374151;font-size:13px;font-weight:650;cursor:pointer}.complaints-list{width:100%}.empty-state{padding:35px 20px;text-align:center;color:#6b7280;font-size:14px}.empty-state strong{display:block;margin-bottom:5px;color:#374151}.empty-icon{font-size:32px;margin-bottom:10px}.dashboard-loading{position:fixed;inset:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;z-index:999}.loading-box{text-align:center}.loading-spinner{width:35px;height:35px;margin:0 auto 12px;border:3px solid #e5e7eb;border-top-color:#111827;border-radius:50%;animation:spin .8s linear infinite}.loading-text{font-size:14px;color:#6b7280}.dashboard-notice{display:none;margin:0 0 20px;padding:13px 15px;border:1px solid #fde68a;border-radius:12px;background:#fffbeb;color:#92400e;font-size:13px;line-height:1.5}.dashboard-notice.show{display:block}.complaint-row{padding:17px 20px;border-bottom:1px solid #eef2f7;display:flex;align-items:center;justify-content:space-between;gap:15px}.complaint-row:last-child{border-bottom:0}.complaint-main{min-width:0;flex:1}.complaint-name{display:block;margin-bottom:4px;font-size:14px;color:#111827}.complaint-text{display:block;max-width:700px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#64748b}.complaint-meta{display:block;margin-top:5px;font-size:11px;color:#94a3b8}.status-pill{flex-shrink:0;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#eff6ff;color:#2563eb}.status-pill.pending{background:#fff7ed;color:#c2410c}.status-pill.solved{background:#ecfdf5;color:#047857}.empty-action{margin-top:12px;padding:9px 13px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#374151;cursor:pointer}@keyframes spin{to{transform:rotate(360deg)}}
+        @media(max-width:700px){.header-inner{min-height:64px;padding:10px 14px}.brand-title{font-size:18px}.brand-subtitle{font-size:11px}.header-button{padding:0 10px;font-size:13px}.dashboard-main{padding:20px 14px 30px}.welcome-title{font-size:24px}.profile-card{align-items:flex-start;flex-direction:column}.profile-info{width:100%;align-items:center}.profile-media{width:105px}.profile-photo{width:88px;height:88px}.edit-profile-button{width:100%}.stats-grid,.actions-grid{grid-template-columns:1fr}}
+        @media(max-width:430px){.brand-logo{width:39px;height:39px}.brand-title{font-size:16px}.brand-subtitle{display:none}.logout-button{font-size:12px}.profile-card{padding:16px}.profile-info{gap:13px}.profile-media{width:90px}.party-logo-circle{width:38px;height:38px;margin-bottom:7px}.profile-photo{width:78px;height:78px}.profile-name{font-size:18px}.profile-meta{font-size:12px}.stat-card{padding:17px}.stat-number{font-size:27px}.complaint-row{padding:14px}}
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <header class="dashboard-header">
+        <div class="header-inner">
+            <div class="brand">
+                <img src="../assets/icons/icon-192.png" alt="Parshd" class="brand-logo" onerror="this.style.display='none'">
+                <div>
+                    <h1 class="brand-title">Parshd</h1>
+                    <p class="brand-subtitle">Parshad Dashboard</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button type="button" id="viewPortalButton" class="header-button">Citizen Portal</button>
+                <button type="button" id="logoutButton" class="header-button logout-button">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="dashboard-main">
+        <section class="welcome-section">
+            <h2 id="welcomeTitle" class="welcome-title">नमस्ते, Parshad</h2>
+            <p class="welcome-text">अपने वार्ड की प्रोफ़ाइल और नागरिकों की शिकायतें यहाँ से प्रबंधित करें।</p>
+        </section>
+
+        <div id="dashboardNotice" class="dashboard-notice" role="status" aria-live="polite"></div>
+
+        <section class="profile-card" aria-label="Parshad profile">
+            <div class="profile-info">
+                <div class="profile-media">
+                    <div class="party-logo-circle"><img id="partyLogo" src="../assets/images/default-logo.png" alt="Organization logo"></div>
+                    <img id="profilePhoto" src="../assets/images/default-profile.png" alt="Parshad profile" class="profile-photo">
+                </div>
+                <div class="profile-details">
+                    <h3 id="profileName" class="profile-name">Profile loading…</h3>
+                    <p id="profileMeta" class="profile-meta">आपकी वार्ड जानकारी लोड हो रही है।</p>
+                    <span id="profileStatus" class="profile-status">स्थिति जाँची जा रही है</span>
+                </div>
+            </div>
+            <button type="button" id="editProfileButton" class="edit-profile-button">Edit Profile</button>
+        </section>
+
+        <section aria-labelledby="complaintStatsTitle">
+            <h2 id="complaintStatsTitle" class="section-title">शिकायतें</h2>
+            <div class="stats-grid">
+                <button type="button" class="stat-card" data-status="new"><p class="stat-label">नई शिकायतें</p><p id="newCount" class="stat-number">0</p></button>
+                <button type="button" class="stat-card" data-status="pending"><p class="stat-label">प्रक्रिया में</p><p id="pendingCount" class="stat-number">0</p></button>
+                <button type="button" class="stat-card" data-status="solved"><p class="stat-label">समाधान हुआ</p><p id="solvedCount" class="stat-number">0</p></button>
+            </div>
+        </section>
+
+        <section aria-labelledby="quickActionsTitle">
+            <h2 id="quickActionsTitle" class="section-title">Quick Actions</h2>
+            <div class="actions-grid">
+                <button type="button" id="complaintsButton" class="action-card"><span class="action-icon" aria-hidden="true">📋</span><span class="action-content"><span class="action-title">शिकायतें</span><span class="action-description">नागरिकों की शिकायतें देखें और manage करें।</span></span></button>
+                <button type="button" id="profileActionButton" class="action-card"><span class="action-icon" aria-hidden="true">👤</span><span class="action-content"><span class="action-title">Profile</span><span class="action-description">अपनी सार्वजनिक जानकारी update करें।</span></span></button>
+                <button type="button" id="qrButton" class="action-card"><span class="action-icon" aria-hidden="true">🔳</span><span class="action-content"><span class="action-title">Ward QR</span><span class="action-description">अपने वार्ड का Citizen Portal QR देखें।</span></span></button>
+                <button type="button" id="settingsButton" class="action-card"><span class="action-icon" aria-hidden="true">⚙️</span><span class="action-content"><span class="action-title">Complaint Settings</span><span class="action-description">शिकायत पंजीकरण ON/OFF करें।</span></span></button>
+            </div>
+        </section>
+
+        <section class="complaints-section" aria-labelledby="recentComplaintsTitle">
+            <div class="complaints-header"><h2 id="recentComplaintsTitle" class="complaints-title">हाल की शिकायतें</h2><button type="button" id="viewAllComplaintsButton" class="view-all-button">सभी देखें</button></div>
+            <div id="recentComplaints" class="complaints-list"><div class="empty-state"><div class="empty-icon">📋</div>शिकायतें लोड हो रही हैं…</div></div>
+        </section>
+    </main>
+</div>
+
+<div id="dashboardLoading" class="dashboard-loading" role="status" aria-live="polite">
+    <div class="loading-box"><div class="loading-spinner"></div><div class="loading-text">Dashboard लोड हो रहा है…</div></div>
+</div>
+
+<script type="module" src="./dashboard.js"></script>
+</body>
+</html>
