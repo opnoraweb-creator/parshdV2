@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+
+  <title>शिकायत ट्रैक करें | Parshd</title>
+
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+
+  <style>
+    .track-container {
+      width: min(680px, 92%);
+      margin: 35px auto;
+    }
+
+    .track-card {
+      background: var(--card-bg, #fff);
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 5px 25px rgba(0,0,0,.07);
+    }
+
+    .track-title {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    .track-subtitle {
+      color: #64748b;
+      margin-bottom: 22px;
+    }
+
+    .track-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .track-form input {
+      flex: 1;
+      min-width: 180px;
+      padding: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 15px;
+    }
+
+    .track-form button {
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 9px;
+      background: #0f172a;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .track-form button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .track-notice {
+      display: none;
+      padding: 12px;
+      border-radius: 9px;
+      margin-top: 15px;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .track-result {
+      display: none;
+      margin-top: 25px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .track-result h3 {
+      margin: 0 0 15px;
+    }
+
+    .track-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 14px;
+    }
+
+    .track-row span:first-child {
+      color: #64748b;
+    }
+
+    .track-row span:last-child {
+      text-align: right;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 13px;
+    }
+
+    .status-new {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .status-pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-solved {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .track-footer {
+      text-align: center;
+      margin-top: 22px;
+    }
+
+    .track-footer a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    @media(max-width:480px) {
+      .track-card {
+        padding: 18px;
+      }
+
+      .track-form {
+        flex-direction: column;
+      }
+
+      .track-form button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="track-container">
+
+    <section class="track-card">
+
+      <h1 class="track-title">शिकायत ट्रैक करें</h1>
+
+      <p class="track-subtitle">
+        अपनी Complaint ID दर्ज करके शिकायत की वर्तमान स्थिति देखें।
+      </p>
+
+      <form id="trackForm" class="track-form">
+
+        <input
+          type="text"
+          id="complaintId"
+          placeholder="जैसे P-44-261228-ABC1234"
+          maxlength="100"
+          required
+        >
+
+        <button type="submit" id="trackButton">
+          Track करें
+        </button>
+
+      </form>
+
+      <div id="trackNotice" class="track-notice"></div>
+
+      <section id="trackResult" class="track-result">
+
+        <h3>शिकायत की जानकारी</h3>
+
+        <div class="track-row">
+          <span>Complaint ID</span>
+          <span id="resultComplaintId">—</span>
+        </div>
+
+        <div class="track-row">
+          <span>Ward Number</span>
+          <span id="resultWard">—</span>
+        </div>
+
+        <div class="track-row">
+          <span>नाम</span>
+          <span id="resultName">—</span>
+        </div>
+
+        <div class="track-row">
+          <span>शिकायत</span>
+          <span id="resultComplaint">—</span>
+        </div>
+
+        <div class="track-row">
+          <span>स्थिति</span>
+          <span id="resultStatus">—</span>
+        </div>
+
+        <div class="track-row">
+          <span>दर्ज करने की तारीख</span>
+          <span id="resultDate">—</span>
+        </div>
+
+        <div class="track-row" id="solvedDateRow" style="display:none">
+          <span>समाधान की तारीख</span>
+          <span id="resultSolvedDate">—</span>
+        </div>
+
+      </section>
+
+      <div class="track-footer">
+        <a id="backToWard" href="./index.html">
+          ← Ward Portal पर वापस जाएँ
+        </a>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script type="module" src="./js/track.js"></script>
+
+</body>
+</html>
