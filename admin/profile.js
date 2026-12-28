@@ -1,0 +1,301 @@
+import { auth, db, storage } from "../js/firebase-config.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {
+  doc, getDoc, setDoc, serverTimestamp, writeBatch
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {
+  ref as storageRef, uploadBytes, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
+
+/*
+ * PARSHD V2 PROFILE MANAGER
+ * Expected V2 documents:
+ *   parshads/{uid}
+ *   wards/{wardId}
+ * Ward IDs are stable document IDs, NOT Ward Numbers.
+ * Ward assignment is intentionally read-only on this screen.
+ */
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  loading: $("pageLoading"), success: $("successMessage"), error: $("errorMessage"),
+  info: $("infoMessage"), save: $("saveButton"), back: $("backButton"),
+  name: $("name"), designation: $("designation"), wardIdentity: $("wardIdentity"),
+  area: $("area"), organization: $("organizationName"), phone: $("phone"),
+  whatsapp: $("whatsapp"), about: $("about"), complaint: $("complaintEnabled"),
+  profileFile: $("profilePhoto"), logoFile: $("partyLogo"),
+  profilePreview: $("profilePreview"), logoPreview: $("logoPreview"),
+  qrLogo: $("qrTopLogo"), qrArea: $("qrAreaName"), qrTitle: $("qrMainTitle"),
+  qrCode: $("qrCode"), qrUrl: $("qrUrl"), copy: $("copyQrUrlButton"),
+  open: $("openPortalButton")
+};
+
+const DEFAULT_PROFILE = makePlaceholder("PARSHAD");
+const DEFAULT_LOGO = makePlaceholder("LOGO");
+let currentUser = null;
+let parshadData = null;
+let wardData = null;
+let wardId = "";
+let profilePhotoUrl = "";
+let partyLogoUrl = "";
+let portalUrl = "";
+
+function makePlaceholder(label) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" rx="45" fill="#f3f4f6"/><circle cx="200" cy="145" r="75" fill="#d1d5db"/><path d="M65 365c15-115 255-115 270 0" fill="#d1d5db"/><text x="200" y="390" text-anchor="middle" font-family="Arial" font-size="22" fill="#6b7280">${label}</text></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+function showMessage(type, message) {
+  for (const node of [el.success, el.error, el.info]) node.style.display = "none";
+  const target = type === "success" ? el.success : type === "info" ? el.info : el.error;
+  target.textContent = message;
+  target.style.display = "block";
+}
+function clearMessages() {
+  for (const node of [el.success, el.error, el.info]) node.style.display = "none";
+}
+function hideLoading() { el.loading.style.display = "none"; }
+function clean(value) { return String(value ?? "").trim(); }
+function getWardLabel(data = {}) {
+  const number = clean(data.wardNumber || data.number || data.wardName);
+  const localBody = clean(data.localBodyName || data.localBody);
+  const subdivision = clean(data.subdivisionName || data.tehsilName || data.blockName);
+  const district = clean(data.districtName);
+  const state = clean(data.stateName);
+  const place = [localBody, subdivision, district, state].filter(Boolean).join(", ");
+  return [number ? `Ward ${number}` : clean(data.name || data.wardName || "Assigned Ward"), place]
+    .filter(Boolean).join(" — ");
+}
+function getPortalUrl() {
+  if (!wardId) return "";
+  const url = new URL("../", window.location.href);
+  url.searchParams.set("wardId", wardId);
+  return url.toString();
+}
+function renderQr() {
+  const label = getWardLabel(wardData || {});
+  el.qrArea.textContent = clean(wardData?.areaName || wardData?.localBodyName || "WARD AREA").toUpperCase();
+  el.qrTitle.textContent = label ? `${label} COMPLAINT PORTAL`.toUpperCase() : "WARD COMPLAINT PORTAL";
+  el.qrLogo.src = partyLogoUrl || DEFAULT_LOGO;
+  portalUrl = getPortalUrl();
+  el.qrCode.replaceChildren();
+  if (!portalUrl) {
+    el.qrUrl.textContent = "Ward assignment milne ke baad QR generate hoga.";
+    return;
+  }
+  el.qrUrl.textContent = portalUrl;
+  if (typeof QRCode !== "undefined") {
+    new QRCode(el.qrCode, { text: portalUrl, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.H });
+  } else {
+    el.qrCode.textContent = "QR library load nahi hui.";
+  }
+}
+function fillForm() {
+  const p = parshadData || {};
+  const w = wardData || {};
+  el.name.value = clean(p.name || p.fullName);
+  el.designation.value = clean(p.designation || "Ward Parshad");
+  el.area.value = clean(p.areaName || w.areaName || w.localBodyName);
+  el.organization.value = clean(p.organizationName);
+  el.phone.value = clean(p.phone || p.mobile);
+  el.whatsapp.value = clean(p.whatsapp || p.phone || p.mobile);
+  el.about.value = clean(p.about);
+  el.complaint.checked = w.complaintEnabled !== false;
+  el.wardIdentity.value = wardId ? getWardLabel(w) : "No ward assigned";
+  profilePhotoUrl = clean(p.profilePhotoUrl || p.profilePhoto);
+  partyLogoUrl = clean(p.partyLogoUrl || p.partyLogo);
+  el.profilePreview.src = profilePhotoUrl || DEFAULT_PROFILE;
+  el.logoPreview.src = partyLogoUrl || DEFAULT_LOGO;
+  renderQr();
+}
+async function waitForUser() {
+  if (auth.currentUser) return auth.currentUser;
+  return new Promise((resolve, reject) => {
+    let unsubscribe = () => {};
+    const timeout = setTimeout(() => {
+      unsubscribe();
+      reject(new Error("Login session nahi mila. Please login karke dobara kholein."));
+    }, 12000);
+    unsubscribe = onAuthStateChanged(auth, (user) => {
+      clearTimeout(timeout);
+      unsubscribe();
+      resolve(user || null);
+    }, (error) => {
+      clearTimeout(timeout);
+      unsubscribe();
+      reject(error);
+    });
+  });
+}
+async function loadData() {
+  currentUser = await waitForUser();
+  if (!currentUser) throw new Error("Login session nahi mila. Please login karein.");
+  const parshadSnap = await getDoc(doc(db, "parshads", currentUser.uid));
+  if (!parshadSnap.exists()) throw new Error("Parshad account record nahi mila.");
+  parshadData = parshadSnap.data();
+
+  // Status fields are checked only when present; final approval policy is enforced by backend/rules.
+  if (parshadData.status && !["approved", "active"].includes(String(parshadData.status).toLowerCase())) {
+    throw new Error("Aapka Parshad account abhi active/approved nahi hai.");
+  }
+  if (parshadData.approved === false) throw new Error("Parshad account approval pending hai.");
+
+  wardId = clean(parshadData.primaryWardId || parshadData.wardId ||
+    (Array.isArray(parshadData.assignedWardIds) ? parshadData.assignedWardIds[0] : ""));
+  if (wardId) {
+    const wardSnap = await getDoc(doc(db, "wards", wardId));
+    if (!wardSnap.exists()) throw new Error("Assigned Ward record nahi mila. Admin/ward assignment check karein.");
+    wardData = wardSnap.data();
+    if (wardData.parshadId && wardData.parshadId !== currentUser.uid) {
+      throw new Error("Yeh ward kisi doosre Parshad ko assigned hai.");
+    }
+  } else {
+    wardData = null;
+    showMessage("info", "Abhi account ke saath koi Ward assign nahi hai. Profile details save ho sakti hain; QR ward assign hone ke baad banega.");
+  }
+  fillForm();
+}
+function validate() {
+  const name = clean(el.name.value);
+  const phone = clean(el.phone.value);
+  const whatsapp = clean(el.whatsapp.value);
+  if (!name) throw new Error("Parshad name enter karein.");
+  if (phone && !/^[0-9]{10}$/.test(phone)) throw new Error("Phone number 10 digit ka hona chahiye.");
+  if (whatsapp && !/^[0-9]{10}$/.test(whatsapp)) throw new Error("WhatsApp number 10 digit ka hona chahiye.");
+  return { name, phone, whatsapp };
+}
+function validateImage(file) {
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Sirf JPG, PNG ya WEBP image upload karein.");
+  }
+  if (file.size > 5 * 1024 * 1024) throw new Error("Image size 5 MB se kam honi chahiye.");
+}
+async function uploadImage(file, kind) {
+  if (!file) return kind === "profile" ? profilePhotoUrl : partyLogoUrl;
+  validateImage(file);
+  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `parshads/${currentUser.uid}/profile/${kind}-${Date.now()}.${extension}`;
+  const destination = storageRef(storage, path);
+  await uploadBytes(destination, file, { contentType: file.type });
+  return await getDownloadURL(destination);
+}
+async function saveProfile() {
+  clearMessages();
+  let validated;
+  try {
+    validated = validate();
+    validateImage(el.profileFile.files[0]);
+    validateImage(el.logoFile.files[0]);
+  } catch (error) {
+    showMessage("error", error.message);
+    return;
+  }
+  el.save.disabled = true;
+  el.save.textContent = "Saving...";
+  try {
+    const [newProfilePhoto, newPartyLogo] = await Promise.all([
+      uploadImage(el.profileFile.files[0], "profile"),
+      uploadImage(el.logoFile.files[0], "logo")
+    ]);
+    const now = serverTimestamp();
+    const profileUpdate = {
+      name: validated.name,
+      designation: clean(el.designation.value) || "Ward Parshad",
+      areaName: clean(el.area.value),
+      organizationName: clean(el.organization.value),
+      phone: validated.phone,
+      whatsapp: validated.whatsapp || validated.phone,
+      about: clean(el.about.value),
+      profilePhotoUrl: newProfilePhoto,
+      partyLogoUrl: newPartyLogo,
+      updatedAt: now
+    };
+    const batch = writeBatch(db);
+    batch.set(doc(db, "parshads", currentUser.uid), profileUpdate, { merge: true });
+    if (wardId && wardData) {
+      // Public ward document stores display/profile fields; stable ward identity and assignment are not editable here.
+      batch.set(doc(db, "wards", wardId), {
+        parshadName: validated.name,
+        designation: profileUpdate.designation,
+        areaName: profileUpdate.areaName,
+        organizationName: profileUpdate.organizationName,
+        phone: profileUpdate.phone,
+        whatsapp: profileUpdate.whatsapp,
+        about: profileUpdate.about,
+        profilePhotoUrl: newProfilePhoto,
+        partyLogoUrl: newPartyLogo,
+        complaintEnabled: el.complaint.checked,
+        updatedAt: now
+      }, { merge: true });
+    }
+    await batch.commit();
+    parshadData = { ...parshadData, ...profileUpdate };
+    if (wardData) wardData = { ...wardData, ...profileUpdate, complaintEnabled: el.complaint.checked };
+    profilePhotoUrl = newProfilePhoto;
+    partyLogoUrl = newPartyLogo;
+    el.profilePreview.src = profilePhotoUrl || DEFAULT_PROFILE;
+    el.logoPreview.src = partyLogoUrl || DEFAULT_LOGO;
+    el.profileFile.value = "";
+    el.logoFile.value = "";
+    renderQr();
+    showMessage("success", "Profile successfully save ho gayi.");
+  } catch (error) {
+    console.error("V2 PROFILE SAVE ERROR:", error);
+    const message = error.code === "permission-denied"
+      ? "Firebase permission denied. V2 Firestore/Storage rules aur account access check karein."
+      : error.message || "Profile save nahi ho payi.";
+    showMessage("error", message);
+  } finally {
+    el.save.disabled = false;
+    el.save.textContent = "Save Profile";
+  }
+}
+function previewFile(input, image, fallback) {
+  input.addEventListener("change", () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      validateImage(file);
+      const reader = new FileReader();
+      reader.onload = () => { image.src = String(reader.result); };
+      reader.onerror = () => showMessage("error", "Image preview load nahi ho paya.");
+      reader.readAsDataURL(file);
+    } catch (error) {
+      input.value = "";
+      image.src = fallback;
+      showMessage("error", error.message);
+    }
+  });
+}
+el.profilePreview.addEventListener("click", () => el.profileFile.click());
+el.logoPreview.addEventListener("click", () => el.logoFile.click());
+previewFile(el.profileFile, el.profilePreview, profilePhotoUrl || DEFAULT_PROFILE);
+previewFile(el.logoFile, el.logoPreview, partyLogoUrl || DEFAULT_LOGO);
+el.save.addEventListener("click", saveProfile);
+el.back.addEventListener("click", () => { window.location.href = "./dashboard.html"; });
+el.copy.addEventListener("click", async () => {
+  if (!portalUrl) return showMessage("error", "Pehle Ward assign hona zaroori hai.");
+  try { await navigator.clipboard.writeText(portalUrl); showMessage("success", "Ward portal link copy ho gaya."); }
+  catch { showMessage("error", "Link copy nahi ho paya. Browser permission check karein."); }
+});
+el.open.addEventListener("click", () => {
+  if (!portalUrl) return showMessage("error", "Pehle Ward assign hona zaroori hai.");
+  window.open(portalUrl, "_blank", "noopener,noreferrer");
+});
+el.complaint.addEventListener("change", () => {
+  showMessage("info", "Complaint setting Save Profile dabane par update hogi.");
+});
+
+async function initialize() {
+  try {
+    clearMessages();
+    await loadData();
+  } catch (error) {
+    console.error("V2 PROFILE INIT ERROR:", error);
+    showMessage("error", error.message || "Profile load nahi ho payi.");
+  } finally {
+    hideLoading();
+  }
+}
+initialize();

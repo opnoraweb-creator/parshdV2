@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>Profile Manager - Parshd</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f8fafc;color:#111827;font-family:Arial,sans-serif}
+    .profile-page{width:100%;max-width:920px;margin:auto;padding:20px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+    .back-btn,.secondary-btn{border:0;background:#f3f4f6;color:#111827;padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:700}
+    .page-title{font-size:24px;font-weight:800;margin:0}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:20px;margin-bottom:18px;box-shadow:0 4px 18px #00000008}
+    .section-title{margin:0 0 16px;font-size:18px;font-weight:800}
+    .message{display:none;padding:13px 15px;border-radius:10px;margin-bottom:15px;font-size:14px;font-weight:600}
+    .success{background:#dcfce7;color:#166534}.error{background:#fee2e2;color:#991b1b}.info{background:#eff6ff;color:#1e40af}
+    .preview-row{display:flex;align-items:center;justify-content:center;gap:45px;flex-wrap:wrap;margin-bottom:22px}
+    .preview-box{text-align:center}.preview-box span{display:block;margin-bottom:8px;color:#6b7280;font-size:13px;font-weight:700}
+    .profile-preview{width:130px;height:130px;border-radius:50%;object-fit:cover;border:4px solid #f3f4f6;background:#f3f4f6;cursor:pointer}
+    .logo-preview{width:82px;height:82px;border-radius:50%;object-fit:contain;border:3px solid #f3f4f6;background:#f3f4f6;cursor:pointer}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{margin-bottom:15px}
+    .field label{display:block;font-size:14px;font-weight:700;margin-bottom:7px}
+    .field input,.field textarea{width:100%;padding:12px 13px;border:1px solid #d1d5db;border-radius:10px;outline:none;font-size:15px;background:#fff}
+    .field input:focus,.field textarea:focus{border-color:#2563eb}.field textarea{min-height:120px;resize:vertical}
+    .field input[readonly]{background:#f9fafb;color:#4b5563}.file-info,.muted{margin-top:6px;font-size:12px;color:#6b7280}
+    .switch-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px;background:#f9fafb;border-radius:12px}
+    .switch-title{font-weight:700}.switch-description{font-size:12px;color:#6b7280;margin-top:4px}
+    .switch{position:relative;width:52px;height:29px;flex-shrink:0}.switch input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:#d1d5db;border-radius:30px;cursor:pointer;transition:.2s}
+    .slider:before{content:"";position:absolute;width:21px;height:21px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s}
+    .switch input:checked+.slider{background:#16a34a}.switch input:checked+.slider:before{transform:translateX(23px)}
+    .save-btn{width:100%;border:0;background:#2563eb;color:#fff;padding:14px;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer}
+    .save-btn:disabled{opacity:.6;cursor:not-allowed}
+    .qr-box{position:relative;overflow:hidden;text-align:center;padding:28px 18px 25px}
+    .qr-top-logo{width:82px;height:82px;object-fit:contain;display:block;margin:0 auto 8px}
+    .qr-area-name{margin:0;font-size:18px;font-weight:800;letter-spacing:1px;color:#087f45;text-transform:uppercase}
+    .qr-main-title{margin:10px 0;font-size:26px;line-height:1.1;font-weight:900;color:#103f39;text-transform:uppercase}
+    .qr-tagline{margin:8px 0 15px;font-size:13px;color:#374151;font-weight:600}
+    .qr-frame{display:inline-flex;padding:12px;background:#fff;border:4px solid #ff7900;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 7px #159447;min-width:224px;min-height:224px;align-items:center;justify-content:center}
+    #qrCode{width:200px;height:200px;display:flex;align-items:center;justify-content:center;background:#fff}
+    #qrCode img,#qrCode canvas{width:200px!important;height:200px!important;display:block}
+    .qr-url{word-break:break-all;color:#6b7280;font-size:11px;margin:12px auto;max-width:600px}
+    .qr-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+    .page-loading{position:fixed;inset:0;background:#fffffff2;display:flex;align-items:center;justify-content:center;z-index:9999}
+    .loading-box{text-align:center;font-weight:700;color:#374151}.spinner{width:40px;height:40px;border:4px solid #e5e7eb;border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:700px){.profile-page{padding:14px}.grid{grid-template-columns:1fr;gap:0}.page-title{font-size:20px}.qr-main-title{font-size:21px}}
+  </style>
+</head>
+<body>
+  <div id="pageLoading" class="page-loading"><div class="loading-box"><div class="spinner"></div><div>Profile loading...</div></div></div>
+  <main class="profile-page">
+    <div class="topbar"><button class="back-btn" id="backButton">← Dashboard</button><h1 class="page-title">Profile Manager</h1><span></span></div>
+    <div id="successMessage" class="message success" role="status"></div>
+    <div id="errorMessage" class="message error" role="alert"></div>
+    <div id="infoMessage" class="message info" role="status"></div>
+
+    <section class="card">
+      <h2 class="section-title">Profile & Organization</h2>
+      <div class="preview-row">
+        <div class="preview-box"><span>Parshad Photo</span><img id="profilePreview" class="profile-preview" alt="Parshad photo"></div>
+        <div class="preview-box"><span>Party / Organization Logo</span><img id="logoPreview" class="logo-preview" alt="Organization logo"></div>
+      </div>
+      <div class="grid">
+        <div class="field"><label for="profilePhoto">Parshad Photo</label><input type="file" id="profilePhoto" accept="image/jpeg,image/png,image/webp"><div class="file-info">JPG, PNG, WEBP • max 5 MB</div></div>
+        <div class="field"><label for="partyLogo">Party / Organization Logo</label><input type="file" id="partyLogo" accept="image/jpeg,image/png,image/webp"><div class="file-info">JPG, PNG, WEBP • max 5 MB</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Basic Details</h2>
+      <div class="grid">
+        <div class="field"><label for="name">Parshad Name *</label><input id="name" type="text" maxlength="100" placeholder="Parshad name"></div>
+        <div class="field"><label for="designation">Designation</label><input id="designation" type="text" maxlength="80" placeholder="Ward Parshad"></div>
+        <div class="field"><label for="wardIdentity">Assigned Ward (fixed)</label><input id="wardIdentity" type="text" readonly placeholder="Assigned ward will appear here"><div class="muted">Ward identity yahan se change nahi hogi. Assignment V2 ward management se hoga.</div></div>
+        <div class="field"><label for="area">Ward / Area Name</label><input id="area" type="text" maxlength="120" placeholder="Area name"></div>
+        <div class="field"><label for="organizationName">Party / Organization Name</label><input id="organizationName" type="text" maxlength="120" placeholder="Organization name"></div>
+        <div class="field"><label for="phone">Phone Number</label><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number"></div>
+        <div class="field"><label for="whatsapp">WhatsApp Number</label><input id="whatsapp" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit WhatsApp number"></div>
+      </div>
+      <div class="field"><label for="about">About Parshad</label><textarea id="about" maxlength="1500" placeholder="Short information about the Parshad..."></textarea></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Complaint Settings</h2>
+      <div class="switch-row">
+        <div><div class="switch-title">Complaint Registration</div><div class="switch-description">ON hone par assigned ward ke citizens complaint register kar sakenge.</div></div>
+        <label class="switch"><input type="checkbox" id="complaintEnabled"><span class="slider"></span></label>
+      </div>
+    </section>
+
+    <section class="card"><button class="save-btn" id="saveButton">Save Profile</button></section>
+
+    <section class="card qr-box">
+      <img id="qrTopLogo" class="qr-top-logo" alt="Organization logo">
+      <h3 id="qrAreaName" class="qr-area-name">WARD AREA</h3>
+      <h2 id="qrMainTitle" class="qr-main-title">WARD COMPLAINT PORTAL</h2>
+      <p class="qr-tagline">Your Voice | Our Priority | Better Ward Services</p>
+      <div class="qr-frame"><div id="qrCode"></div></div>
+      <p id="qrUrl" class="qr-url"></p>
+      <div class="qr-actions"><button class="secondary-btn" id="copyQrUrlButton">Copy Link</button><button class="secondary-btn" id="openPortalButton">Open Ward Portal</button></div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script type="module" src="./profile.js"></script>
+</body>
+</html>
