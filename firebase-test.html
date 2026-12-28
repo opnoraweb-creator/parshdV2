@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parshd V2 - Firebase Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      padding: 25px;
+      color: #0f172a;
+    }
+    .container {
+      max-width: 650px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 5px 25px #00000012;
+    }
+    h2 { margin-top: 0; }
+    .item {
+      padding: 13px;
+      margin: 10px 0;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .status {
+      font-weight: bold;
+      margin-left: 8px;
+    }
+    .pending { color: #b45309; }
+    .success { color: #15803d; }
+    .error { color: #dc2626; }
+    button {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 8px;
+      background: #0f172a;
+      color: white;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    #details {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Parshd V2 Firebase Test</h2>
+  <p>Firebase Project: <strong>parshdv2</strong></p>
+
+  <div class="item">
+    Firebase App:
+    <span id="appStatus" class="status pending">Checking...</span>
+  </div>
+
+  <div class="item">
+    Authentication:
+    <span id="authStatus" class="status pending">Checking...</span>
+  </div>
+
+  <div class="item">
+    Firestore:
+    <span id="dbStatus" class="status pending">Checking...</span>
+  </div>
+
+  <div class="item">
+    Storage:
+    <span id="storageStatus" class="status pending">Checking...</span>
+  </div>
+
+  <button onclick="location.reload()">Run Test Again</button>
+
+  <h3>Test Details</h3>
+  <div id="details">Starting test...</div>
+</div>
+
+<script type="module" src="./js/firebase-test.js"></script>
+</body>
+</html>
