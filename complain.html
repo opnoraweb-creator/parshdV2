@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>शिकायत दर्ज करें | Parshd</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      color: #172033;
+      font-family: Arial, sans-serif;
+    }
+
+    .page-header {
+      background: #0f172a;
+      color: white;
+      padding: 18px 5%;
+    }
+
+    .page-header a {
+      color: white;
+      text-decoration: none;
+    }
+
+    .container {
+      width: min(680px, 94%);
+      margin: 28px auto;
+    }
+
+    .form-card {
+      background: white;
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 5px 25px rgba(0,0,0,.06);
+    }
+
+    h1 { margin: 0 0 8px; font-size: 25px; }
+    .subtitle { color: #64748b; margin-bottom: 24px; }
+
+    .ward-info {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 13px;
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 15px;
+      outline: none;
+      background: white;
+    }
+
+    input:focus, textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+    }
+
+    textarea {
+      min-height: 125px;
+      resize: vertical;
+    }
+
+    .help {
+      color: #64748b;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .file-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .preview-item {
+      max-width: 110px;
+      font-size: 11px;
+      color: #475569;
+      overflow-wrap: anywhere;
+    }
+
+    .preview-item img,
+    .preview-item video {
+      width: 100px;
+      height: 85px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #e2e8f0;
+    }
+
+    .location-box {
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    .location-box button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #locationStatus {
+      display: block;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .submit-btn {
+      width: 100%;
+      border: 0;
+      background: #2563eb;
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .submit-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .notice {
+      padding: 12px;
+      border-radius: 9px;
+      margin-bottom: 16px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .notice.error {
+      display: block;
+      color: #991b1b;
+      background: #fee2e2;
+    }
+
+    .notice.success {
+      display: block;
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .required { color: #dc2626; }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 15px;
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .result-box {
+      display: none;
+      padding: 18px;
+      margin-top: 18px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      line-height: 1.7;
+    }
+
+    @media(max-width: 500px) {
+      .form-card { padding: 18px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header class="page-header">
+  <a href="./index.html">← Parshd Citizen Portal</a>
+</header>
+
+<main class="container">
+
+  <a href="./index.html" id="backToWard" class="back-link">
+    ← वापस जाएँ
+  </a>
+
+  <section class="form-card">
+
+    <h1>शिकायत दर्ज करें</h1>
+    <p class="subtitle">
+      अपनी समस्या की जानकारी भरें। आपकी शिकायत संबंधित Ward तक पहुँचाई जाएगी।
+    </p>
+
+    <div class="ward-info" id="wardInfo">
+      Ward की जानकारी लोड हो रही है...
+    </div>
+
+    <div id="formNotice" class="notice" role="alert"></div>
+
+    <form id="complaintForm">
+
+      <div class="field">
+        <label for="citizenName">
+          आपका नाम <span class="required">*</span>
+        </label>
+        <input
+          type="text"
+          id="citizenName"
+          maxlength="80"
+          autocomplete="name"
+          placeholder="अपना पूरा नाम लिखें"
+          required>
+      </div>
+
+      <div class="field">
+        <label for="citizenPhone">
+          मोबाइल नंबर <span class="required">*</span>
+        </label>
+        <input
+          type="tel"
+          id="citizenPhone"
+          inputmode="numeric"
+          maxlength="10"
+          autocomplete="tel"
+          placeholder="10 अंकों का मोबाइल नंबर"
+          required>
+        <div class="help">कृपया अपना सही मोबाइल नंबर दर्ज करें।</div>
+      </div>
+
+      <div class="field">
+        <label for="citizenAddress">
+          पूरा पता / समस्या का स्थान <span class="required">*</span>
+        </label>
+        <textarea
+          id="citizenAddress"
+          maxlength="500"
+          placeholder="मोहल्ला, गली, मकान नंबर या समस्या का सही स्थान लिखें"
+          required></textarea>
+      </div>
+
+      <div class="field">
+        <label for="complaintText">
+          शिकायत का विवरण <span class="required">*</span>
+        </label>
+        <textarea
+          id="complaintText"
+          maxlength="3000"
+          placeholder="अपनी समस्या विस्तार से बताएं..."
+          required></textarea>
+        <div class="help">अधिकतम 3000 अक्षर।</div>
+      </div>
+
+      <div class="field">
+        <label for="complaintPhotos">फोटो अपलोड करें</label>
+        <input
+          type="file"
+          id="complaintPhotos"
+          accept="image/*"
+          multiple>
+        <div class="help">
+          अधिकतम 2 फोटो, प्रत्येक 15 MB तक।
+        </div>
+        <div id="photoPreview" class="file-preview"></div>
+      </div>
+
+      <div class="field">
+        <label for="complaintVideo">वीडियो अपलोड करें</label>
+        <input
+          type="file"
+          id="complaintVideo"
+          accept="video/*">
+        <div class="help">
+          अधिकतम 1 वीडियो, 25 MB तक और 15 सेकंड तक।
+        </div>
+        <div id="videoPreview" class="file-preview"></div>
+      </div>
+
+      <div class="field">
+        <label>GPS लोकेशन (वैकल्पिक)</label>
+
+        <div class="location-box">
+          <button type="button" id="getLocationButton">
+            📍 मेरी लोकेशन प्राप्त करें
+          </button>
+
+          <span id="locationStatus">
+            लोकेशन देना वैकल्पिक है।
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="submit-btn"
+        id="submitComplaintButton">
+        शिकायत दर्ज करें
+      </button>
+
+    </form>
+
+    <div id="complaintResult" class="result-box">
+      <h3>शिकायत दर्ज हो गई!</h3>
+      <p>आपकी Complaint ID:</p>
+      <strong id="publicComplaintId"></strong>
+      <p>इस ID को सुरक्षित रखें। इससे आप अपनी शिकायत track कर सकेंगे।</p>
+      <button type="button" id="trackNowButton" class="submit-btn">
+        शिकायत Track करें
+      </button>
+    </div>
+
+  </section>
+</main>
+
+<script type="module" src="./js/complaints.js"></script>
+
+</body>
+</html>
