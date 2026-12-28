@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+
+  <title>Settings | Parshd</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+
+  <style>
+    .settings-container {
+      width: min(850px, 94%);
+      margin: 30px auto;
+    }
+
+    .settings-heading {
+      margin-bottom: 22px;
+    }
+
+    .settings-heading h1 {
+      font-size: 25px;
+      margin-bottom: 7px;
+    }
+
+    .settings-heading p {
+      color: #64748b;
+    }
+
+    .settings-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .settings-card h2 {
+      font-size: 18px;
+      margin-bottom: 7px;
+    }
+
+    .settings-description {
+      color: #64748b;
+      font-size: 13px;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      padding: 15px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .setting-row:last-child {
+      border-bottom: 0;
+    }
+
+    .setting-info {
+      flex: 1;
+    }
+
+    .setting-info strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .setting-info small {
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .setting-control {
+      flex-shrink: 0;
+    }
+
+    .setting-control input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      accent-color: #0f172a;
+    }
+
+    .setting-control select {
+      min-width: 145px;
+      padding: 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .settings-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .settings-btn {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 9px;
+      background: #0f172a;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .settings-btn.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .settings-btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .settings-notice {
+      display: none;
+      padding: 13px;
+      border-radius: 9px;
+      margin-bottom: 18px;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .settings-footer {
+      color: #64748b;
+      font-size: 12px;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    @media(max-width:520px) {
+      .settings-card {
+        padding: 16px;
+      }
+
+      .setting-row {
+        align-items: flex-start;
+      }
+
+      .setting-control select {
+        min-width: 115px;
+        max-width: 130px;
+      }
+
+      .settings-actions {
+        flex-direction: column;
+      }
+
+      .settings-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="settings-container">
+
+    <header class="settings-heading">
+      <h1>Account Settings</h1>
+      <p>
+        अपने Parshad Account की preferences यहाँ सेट करें।
+      </p>
+    </header>
+
+    <div id="settingsNotice" class="settings-notice"></div>
+
+    <form id="settingsForm">
+
+      <!-- NOTIFICATION SETTINGS -->
+
+      <section class="settings-card">
+
+        <h2>Notification Settings</h2>
+
+        <p class="settings-description">
+          चुनें कि आपको किस प्रकार की notifications चाहिए।
+        </p>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>नई शिकायत की सूचना</strong>
+            <small>नई शिकायत दर्ज होने पर notification preference।</small>
+          </div>
+
+          <div class="setting-control">
+            <input
+              type="checkbox"
+              id="newComplaintNotification"
+              checked
+            >
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>शिकायत Status Update</strong>
+            <small>शिकायत की स्थिति बदलने पर notification preference।</small>
+          </div>
+
+          <div class="setting-control">
+            <input
+              type="checkbox"
+              id="statusUpdateNotification"
+              checked
+            >
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Email Notifications</strong>
+            <small>Email notifications के लिए आपकी preference।</small>
+          </div>
+
+          <div class="setting-control">
+            <input
+              type="checkbox"
+              id="emailNotification"
+            >
+          </div>
+        </div>
+
+      </section>
+
+      <!-- LANGUAGE -->
+
+      <section class="settings-card">
+
+        <h2>Language Settings</h2>
+
+        <p class="settings-description">
+          Dashboard के लिए अपनी पसंदीदा भाषा चुनें।
+        </p>
+
+        <div class="setting-row">
+
+          <div class="setting-info">
+            <strong>Preferred Language</strong>
+            <small>आपकी पसंदीदा भाषा सेव होगी।</small>
+          </div>
+
+          <div class="setting-control">
+            <select id="preferredLanguage">
+              <option value="hi">हिन्दी</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- DISPLAY -->
+
+      <section class="settings-card">
+
+        <h2>Display Settings</h2>
+
+        <p class="settings-description">
+          Dashboard के display की preference चुनें।
+        </p>
+
+        <div class="setting-row">
+
+          <div class="setting-info">
+            <strong>Dashboard Theme</strong>
+            <small>आपकी पसंदीदा theme सेव होगी।</small>
+          </div>
+
+          <div class="setting-control">
+            <select id="dashboardTheme">
+              <option value="system">System Default</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="setting-row">
+
+          <div class="setting-info">
+            <strong>Compact Dashboard</strong>
+            <small>Dashboard में कम जगह लेने वाला layout पसंद करें।</small>
+          </div>
+
+          <div class="setting-control">
+            <input
+              type="checkbox"
+              id="compactDashboard"
+            >
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- SAVE -->
+
+      <section class="settings-card">
+
+        <div class="settings-actions">
+
+          <button
+            type="button"
+            id="resetSettings"
+            class="settings-btn secondary"
+          >
+            Reset
+          </button>
+
+          <button
+            type="submit"
+            id="saveSettings"
+            class="settings-btn"
+          >
+            Save Settings
+          </button>
+
+        </div>
+
+      </section>
+
+    </form>
+
+    <p class="settings-footer">
+      Parshd V2 · Account Preferences
+    </p>
+
+  </main>
+
+  <script type="module" src="./settings.js"></script>
+
+</body>
+</html>
