@@ -2,66 +2,45 @@
 <html lang="hi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123b32">
-  <meta name="description" content="अपने वार्ड की जानकारी देखें, जनप्रतिनिधि से संपर्क करें और नागरिक सेवाओं तक पहुँचें।">
-  <title>Parshd — आपके वार्ड की आवाज़</title>
-  <link rel="stylesheet" href="./css/style.css">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Parshd — भारत के वार्ड नागरिकों के लिए डिजिटल शिकायत और जनसेवा प्लेटफॉर्म।">
+  <title>Parshd | Ward Citizen Service</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{font-family:Inter,"Noto Sans Devanagari",sans-serif;color:#111827;background:#f8fafc;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,a{font:inherit}.hidden{display:none!important}.wrap{width:min(1000px,92%);margin:auto}.top{background:#fff;border-bottom:1px solid #e5e7eb}.topin{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-size:23px;font-weight:800;color:#111827;text-decoration:none}.brand span{color:#2563eb}.nav{display:flex;gap:10px;align-items:center}.btn{border:0;border-radius:11px;padding:12px 17px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center}.primary{background:#111827;color:white}.light{background:#eff6ff;color:#1d4ed8}.hero{text-align:center;padding:76px 0 55px;background:linear-gradient(180deg,#fff,#eff6ff)}.hero h1{font-size:clamp(32px,5vw,54px);line-height:1.15;margin:18px auto;max-width:780px}.hero h1 span{color:#2563eb}.hero p{max-width:680px;margin:0 auto;color:#64748b;line-height:1.8}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:25px}.section{padding:42px 0}.section h2{text-align:center;margin:0 0 24px;font-size:27px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.info{background:white;border:1px solid #e5e7eb;border-radius:16px;padding:22px}.info h3{margin:8px 0}.info p{color:#64748b;line-height:1.7;margin:0}.footer{text-align:center;padding:25px;color:#64748b;border-top:1px solid #e5e7eb;background:white}.loader{position:fixed;inset:0;background:#fff;z-index:20;display:flex;align-items:center;justify-content:center;color:#64748b}.portal{min-height:100vh;background:#f8fafc}.portalhead{background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:5}.portalheadin{min-height:68px;display:flex;align-items:center;gap:13px}.logo{width:45px;height:45px;border-radius:50%;object-fit:cover;background:#e5e7eb}.headtxt{min-width:0;flex:1}.headtxt strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.muted{color:#64748b;font-size:13px}.menu{border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:10px 13px;font-size:20px}.main{width:min(850px,94%);margin:auto;padding:22px 0 45px}.profile{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:22px;display:flex;align-items:center;gap:18px}.photo{width:88px;height:88px;border-radius:16px;object-fit:cover;background:#e5e7eb}.profile h1{margin:5px 0;font-size:23px}.tag{display:inline-block;background:#eff6ff;color:#1d4ed8;padding:5px 10px;border-radius:30px;font-size:12px;font-weight:700}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:21px;margin-top:16px}.panel h2{font-size:19px;margin:0 0 9px}.panel p{color:#64748b;line-height:1.7}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}.tile{border:1px solid #e5e7eb;background:#fff;border-radius:13px;padding:17px;text-align:left;cursor:pointer;font-weight:700}.tile span{display:block;font-size:23px;margin-bottom:8px}.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:13px;padding:15px;color:#1e40af;line-height:1.6}.side{position:fixed;z-index:12;right:0;top:0;height:100%;width:min(320px,85%);background:#fff;box-shadow:-10px 0 35px #0002;padding:20px;transform:translateX(110%);transition:.2s}.side.open{transform:translateX(0)}.side button{width:100%;margin:7px 0;text-align:left;background:#f8fafc;border:0;border-radius:10px;padding:14px}.overlay{position:fixed;inset:0;background:#0006;z-index:11}.error{width:min(520px,92%);margin:80px auto;background:white;border:1px solid #fecaca;border-radius:16px;padding:25px;text-align:center}.error p{color:#64748b;line-height:1.7}.contact{display:flex;gap:10px;flex-wrap:wrap}.contact a{background:#16a34a;color:#fff;text-decoration:none;border-radius:10px;padding:12px 15px;font-weight:700}@media(max-width:680px){.cards{grid-template-columns:1fr}.hero{padding:55px 0 40px}.nav .btn{padding:10px}.profile{align-items:flex-start}.photo{width:72px;height:72px}.grid2{grid-template-columns:1fr 1fr}}
+  </style>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="./" aria-label="Parshd Home"><span class="brand-mark">P</span><span>PARSHD<span class="brand-dot">.</span><small>जनसेवा पोर्टल</small></span></a>
-    <nav class="main-nav" aria-label="मुख्य मेन्यू">
-      <a href="#services">सेवाएँ</a><a href="#how">कैसे काम करता है</a><a href="#about">हमारे बारे में</a>
-    </nav>
-    <a class="header-action" href="./complaint/new.html">शिकायत दर्ज करें <span>↗</span></a>
-    <button class="menu-toggle" type="button" aria-label="मेन्यू खोलें" aria-expanded="false" id="menuToggle">☰</button>
-  </header>
+  <div id="appLoader" class="loader">Parshd खोल रहे हैं…</div>
+  <section id="landingPage">
+    <header class="top"><div class="wrap topin"><a class="brand" href="./">Parshd<span>.</span></a><nav class="nav"><a class="btn light" href="./admin/register.html">Parshad Registration</a><a class="btn primary" href="./admin/index.html">Login</a></nav></div></header>
+    <section class="hero"><div class="wrap"><span class="tag">भारत के वार्डों के लिए डिजिटल जनसेवा</span><h1>आपके वार्ड की समस्या,<br><span>अब सीधे आपके Parshad तक</span></h1><p>Parshd एक डिजिटल प्लेटफॉर्म है जहाँ नागरिक अपने वार्ड की शिकायत दर्ज कर सकते हैं और उसका status track कर सकते हैं। QR scan करके अपने वार्ड के पोर्टल पर पहुँचें।</p><div class="actions"><a class="btn primary" href="./admin/register.html">Parshad के रूप में जुड़ें</a><a class="btn light" href="#how">कैसे काम करता है?</a></div></div></section>
+    <section id="how" class="section wrap"><h2>कैसे काम करता है?</h2><div class="cards"><article class="info"><span>📱</span><h3>QR Scan करें</h3><p>अपने वार्ड का Parshad द्वारा साझा किया गया QR code scan करें।</p></article><article class="info"><span>📝</span><h3>शिकायत दर्ज करें</h3><p>अपनी समस्या, पता और ज़रूरत हो तो photo/video साझा करें।</p></article><article class="info"><span>🔎</span><h3>Status Track करें</h3><p>Complaint ID की मदद से शिकायत की स्थिति देखें।</p></article></div></section>
+    <section class="section wrap"><h2>Parshd की सुविधाएँ</h2><div class="cards"><article class="info"><h3>Ward-wise Portal</h3><p>हर वार्ड का अपना अलग नागरिक पोर्टल।</p></article><article class="info"><h3>Complaint Tracking</h3><p>नई, pending और solved शिकायतों की स्थिति।</p></article><article class="info"><h3>Direct Contact</h3><p>Parshad द्वारा उपलब्ध WhatsApp संपर्क और जानकारी।</p></article></div></section>
+    <footer class="footer">© <span id="landingYear"></span> Parshd · Ward Citizen Service Platform</footer>
+  </section>
 
-  <main>
-    <section class="hero-section">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="live-dot"></span> नागरिकों और जनप्रतिनिधियों के बीच सीधा संवाद</div>
-        <h1>आपके वार्ड की<br><em>आवाज़ बनेगा</em><br>Parshd.</h1>
-        <p class="hero-description">अपने वार्ड की जानकारी पाएं, जनप्रतिनिधि से जुड़ें और अपनी समस्या को सही जगह तक पहुँचाएं — सरल, पारदर्शी और व्यवस्थित तरीके से।</p>
-        <div class="hero-actions"><a class="button button-primary" href="./complaint/new.html">अपनी शिकायत दर्ज करें <span>→</span></a><a class="button button-outline" href="./complaint/track.html">शिकायत की स्थिति देखें</a></div>
-        <div class="hero-footnote"><span class="shield">✓</span> नागरिकों के लिए आसान डिजिटल सुविधा</div>
-      </div>
-      <div class="hero-visual" aria-label="जनसेवा पोर्टल का परिचय">
-        <div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div>
-        <div class="visual-card main-visual-card">
-          <div class="visual-top"><span class="visual-label">आपका वार्ड</span><span class="status-pill">जनसेवा</span></div>
-          <div class="map-art"><div class="map-road road-a"></div><div class="map-road road-b"></div><div class="map-road road-c"></div><div class="map-block block-a"></div><div class="map-block block-b"></div><div class="map-block block-c"></div><div class="map-pin">⌖</div></div>
-          <div class="visual-bottom"><div><strong>आपकी आवाज़, आपकी पहचान</strong><small>स्थानीय सेवाएँ एक ही जगह</small></div><span class="arrow-bubble">↗</span></div>
-        </div>
-        <div class="floating-note note-top"><span class="note-icon">✦</span><span><b>सीधा संवाद</b><small>जनप्रतिनिधि से जुड़ें</small></span></div>
-        <div class="floating-note note-bottom"><span class="note-icon note-orange">✓</span><span><b>शिकायत ट्रैकिंग</b><small>स्थिति की जानकारी पाएं</small></span></div>
-        <div class="hero-stamp">जनसेवा<br><b>आपके द्वार</b></div>
-      </div>
-    </section>
-
-    <section class="trust-strip"><div><strong>01</strong><span>वार्ड की जानकारी</span></div><div><strong>02</strong><span>जनप्रतिनिधि से संपर्क</span></div><div><strong>03</strong><span>शिकायत और अपडेट</span></div><div><strong>04</strong><span>पारदर्शी प्रक्रिया</span></div></section>
-
-    <section class="section services-section" id="services">
-      <div class="section-heading"><div><div class="eyebrow">नागरिक सेवाएँ</div><h2>ज़रूरी सुविधाएँ,<br><em>अब एक ही जगह।</em></h2></div><p>अपने वार्ड से जुड़ी ज़रूरी जानकारी और सेवाओं तक आसानी से पहुँचें। कुछ सेवाएँ V2 के अगले चरणों में सक्रिय की जाएँगी।</p></div>
-      <div class="service-grid">
-        <a class="service-card service-feature" href="./complaint/new.html"><span class="service-number">01 / सेवा</span><span class="service-icon">✎</span><h3>शिकायत दर्ज करें</h3><p>अपने क्षेत्र की समस्या का विवरण साझा करें। फोटो और अन्य जानकारी की सुविधा अगले चरण में जोड़ी जाएगी।</p><span class="card-link">शिकायत शुरू करें <b>↗</b></span></a>
-        <a class="service-card" href="./complaint/track.html"><span class="service-number">02 / सेवा</span><span class="service-icon">◎</span><h3>शिकायत ट्रैक करें</h3><p>अपनी शिकायत की प्रगति और उपलब्ध अपडेट देखें।</p><span class="card-link">स्थिति देखें <b>↗</b></span></a>
-        <a class="service-card" href="./ward/"><span class="service-number">03 / सेवा</span><span class="service-icon">⌂</span><h3>वार्ड प्रोफाइल</h3><p>वार्ड और स्थानीय जनप्रतिनिधि से जुड़ी जानकारी एक जगह देखें।</p><span class="card-link">वार्ड प्रोफाइल <b>↗</b></span></a>
-      </div>
-    </section>
-
-    <section class="process-section" id="how"><div class="process-inner"><div class="eyebrow eyebrow-light">आसान प्रक्रिया</div><h2>आपकी बात से<br><em>समाधान तक।</em></h2><div class="process-steps"><div class="process-step"><span>01</span><h3>समस्या बताएं</h3><p>अपनी समस्या का स्पष्ट विवरण दें।</p></div><div class="process-step"><span>02</span><h3>जानकारी प्राप्त करें</h3><p>शिकायत की स्थिति और अपडेट देखें।</p></div><div class="process-step"><span>03</span><h3>जुड़े रहें</h3><p>अपने वार्ड की सेवाओं से जुड़े रहें।</p></div></div></div></section>
-
-    <section class="closing-section" id="about"><div><div class="eyebrow">Parshd Digital Initiative</div><h2>बेहतर वार्ड के लिए<br><em>बेहतर संवाद।</em></h2><p>Parshd का उद्देश्य नागरिकों और स्थानीय जनप्रतिनिधियों के बीच संवाद को सरल और व्यवस्थित बनाना है।</p></div><a class="button button-primary" href="./ward/">वार्ड प्रोफाइल देखें <span>→</span></a></section>
-  </main>
-
-  <footer class="site-footer"><a class="brand footer-brand" href="./"><span class="brand-mark">P</span><span>PARSHD<span class="brand-dot">.</span><small>जनसेवा पोर्टल</small></span></a><p>आपके वार्ड की आवाज़।</p><span>© <span id="year"></span> Parshd. सर्वाधिकार सुरक्षित।</span></footer>
-  <script>
-    document.getElementById('year').textContent = new Date().getFullYear();
-    const toggle = document.getElementById('menuToggle');
-    const nav = document.querySelector('.main-nav');
-    toggle.addEventListener('click', () => { const open = nav.classList.toggle('nav-open'); toggle.setAttribute('aria-expanded', String(open)); });
-  </script>
+  <section id="app" class="portal hidden">
+    <header class="portalhead"><div class="wrap portalheadin"><img id="partyLogo" class="logo" src="assets/images/default-logo.png" alt="Logo"><div class="headtxt"><strong id="headerWardArea">Ward Citizen Service</strong><span class="muted" id="headerWardNumber">Parshd</span></div><button id="menuButton" class="menu" aria-label="Menu">☰</button></div></header>
+    <main class="main">
+      <section class="profile"><img id="parshadPhoto" class="photo" src="assets/images/default-profile.png" alt="Parshad"><div><span id="designation" class="tag">Ward Parshad</span><h1 id="parshadName">Parshad</h1><div class="muted">Ward <strong id="wardNumber">—</strong> · <span id="profileAddress">—</span></div></div></section>
+      <section id="aboutSection" class="panel hidden"><h2>परिचय</h2><p id="aboutText"></p></section>
+      <section class="panel"><h2>अपने वार्ड की शिकायत दर्ज करें</h2><p>सड़क, सफाई, पानी, स्ट्रीट लाइट या अन्य स्थानीय समस्या की जानकारी दें।</p><button id="registerComplaintButton" class="btn primary">📝 शिकायत दर्ज करें</button><div id="complaintClosedMessage" class="notice hidden">फिलहाल इस वार्ड में ऑनलाइन शिकायत दर्ज करना उपलब्ध नहीं है। कृपया बाद में प्रयास करें।</div></section>
+      <section class="grid2"><button id="trackComplaintButton" class="tile"><span>🔎</span>शिकायत ट्रैक करें</button><button id="solvedProblemsButton" class="tile"><span>✅</span>हल हुई समस्याएँ</button></section>
+      <section id="contactSection" class="panel hidden"><h2>संपर्क करें</h2><div class="contact"><a id="whatsappButton" href="#" target="_blank" rel="noopener">WhatsApp पर संपर्क करें</a></div></section>
+      <section class="panel"><h2>वार्ड जानकारी</h2><p>Ward: <strong id="infoWardNumber">—</strong><br>Area: <strong id="infoWardArea">—</strong><br><span id="locationBreadcrumb"></span></p></section>
+      <section class="notice" style="margin-top:16px"><strong>समस्या समाधान संबंधी सूचना</strong><br>आपकी शिकायत संबंधित Parshad तक पहुँचाई जाएगी। समाधान में समस्या और संबंधित विभाग की प्रक्रिया के अनुसार समय लग सकता है।</section>
+    </main>
+    <div id="menuOverlay" class="overlay hidden"></div><aside id="sideMenu" class="side" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Menu</strong><button id="closeMenuButton" aria-label="Close">✕</button></div><button id="menuHome">🏠 Home</button><button id="menuComplaint">📝 Register Complaint</button><button id="menuTrack">🔎 Track Complaint</button><button id="menuSolved">✅ Solved Problems</button></aside>
+  </section>
+  <section id="errorMessage" class="error hidden"><h2>जानकारी उपलब्ध नहीं</h2><p id="errorText">Ward information नहीं मिली।</p><button id="reloadButton" class="btn primary">दोबारा प्रयास करें</button></section>
+  <script>document.getElementById('landingYear').textContent=new Date().getFullYear();</script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
