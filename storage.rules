@@ -1,8 +1,23 @@
+
 rules_version = '2';
+
 service firebase.storage {
   match /b/{bucket}/o {
-    // DENY BY DEFAULT until upload paths, auth roles, MIME types and size
-    // limits are finalized and tested.
+
+    // TEMPORARY CONNECTION TEST ONLY
+    match /connection-tests/{uid}/{fileName} {
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.size <= 1024
+        && request.resource.contentType == 'text/plain';
+
+      allow read, delete: if request.auth != null
+        && request.auth.uid == uid;
+
+      allow update: if false;
+    }
+
+    // All other storage paths remain blocked
     match /{allPaths=**} {
       allow read, write: if false;
     }
