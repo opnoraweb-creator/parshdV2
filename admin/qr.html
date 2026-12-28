@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+
+  <title>Ward QR Code | Parshd</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+
+  <style>
+    .qr-container {
+      width: min(850px, 94%);
+      margin: 30px auto;
+    }
+
+    .qr-heading {
+      margin-bottom: 22px;
+    }
+
+    .qr-heading h1 {
+      font-size: 25px;
+      margin-bottom: 7px;
+    }
+
+    .qr-heading p {
+      color: #64748b;
+    }
+
+    .qr-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid #e2e8f0;
+      border-radius: 15px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .qr-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .qr-select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 15px;
+      background: white;
+    }
+
+    .qr-details {
+      margin-top: 18px;
+      padding: 15px;
+      background: #f8fafc;
+      border-radius: 10px;
+      line-height: 1.8;
+    }
+
+    .qr-details p {
+      margin: 4px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .qr-preview {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: 22px 0;
+    }
+
+    #qrCode {
+      width: 260px;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+
+    #qrCode img,
+    #qrCode canvas {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .qr-placeholder {
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    .qr-link-box {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .qr-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .qr-btn {
+      padding: 12px 17px;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      background: #0f172a;
+      color: white;
+    }
+
+    .qr-btn.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .qr-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .qr-notice {
+      display: none;
+      padding: 12px;
+      border-radius: 9px;
+      margin-top: 15px;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .qr-help {
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-top: 15px;
+    }
+
+    @media(max-width:480px) {
+      .qr-card {
+        padding: 16px;
+      }
+
+      #qrCode {
+        width: 230px;
+        min-height: 230px;
+      }
+
+      .qr-actions {
+        flex-direction: column;
+      }
+
+      .qr-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="qr-container">
+
+    <header class="qr-heading">
+      <h1>Ward QR Code</h1>
+      <p>
+        अपने Ward का QR Code डाउनलोड करें और नागरिकों तक पहुँचाएँ।
+      </p>
+    </header>
+
+    <section class="qr-card">
+
+      <label class="qr-label" for="wardSelect">
+        अपना Ward चुनें
+      </label>
+
+      <select id="wardSelect" class="qr-select">
+        <option value="">Ward लोड हो रहे हैं...</option>
+      </select>
+
+      <div id="wardDetails" class="qr-details" style="display:none">
+
+        <p><strong>Ward Number:</strong> <span id="wardNumber">—</span></p>
+
+        <p><strong>Ward Name:</strong> <span id="wardName">—</span></p>
+
+        <p><strong>Local Body:</strong> <span id="localBody">—</span></p>
+
+        <p><strong>District:</strong> <span id="districtName">—</span></p>
+
+        <p><strong>State:</strong> <span id="stateName">—</span></p>
+
+        <p><strong>Unique Ward ID:</strong> <span id="uniqueWardId">—</span></p>
+
+      </div>
+
+      <div class="qr-preview">
+
+        <div id="qrCode">
+          <span class="qr-placeholder">
+            Ward चुनने पर QR Code यहाँ दिखाई देगा।
+          </span>
+        </div>
+
+        <p style="margin-top:12px;font-weight:600">
+          Scan करके Citizen Portal खोलें
+        </p>
+
+        <div id="citizenLink" class="qr-link-box">
+          Citizen Portal Link यहाँ दिखाई देगा।
+        </div>
+
+      </div>
+
+      <div class="qr-actions">
+
+        <button
+          type="button"
+          id="downloadQR"
+          class="qr-btn"
+          disabled
+        >
+          QR Download करें
+        </button>
+
+        <button
+          type="button"
+          id="copyLink"
+          class="qr-btn secondary"
+          disabled
+        >
+          Link Copy करें
+        </button>
+
+        <button
+          type="button"
+          id="openPortal"
+          class="qr-btn secondary"
+          disabled
+        >
+          Portal खोलें
+        </button>
+
+      </div>
+
+      <div id="qrNotice" class="qr-notice"></div>
+
+      <p class="qr-help">
+        इस QR Code को अपने Ward के सार्वजनिक स्थानों पर लगाएँ।
+        नागरिक इसे Scan करके शिकायत दर्ज कर सकेंगे और अपनी शिकायत
+        Track कर सकेंगे।
+      </p>
+
+    </section>
+
+  </main>
+
+  <!-- QR Code Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script type="module" src="./qr.js"></script>
+
+</body>
+</html>
