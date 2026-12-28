@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#123b32">
+  <title>वार्ड प्रोफाइल | Parshd</title><link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="../"><span class="brand-mark">P</span><span>PARSHD<span class="brand-dot">.</span><small>जनसेवा पोर्टल</small></span></a><a class="header-action" href="../complaint/new.html">शिकायत दर्ज करें <span>↗</span></a></header>
+  <main class="ward-page">
+    <div class="ward-breadcrumb"><a href="../">होम</a><span>/</span><span>वार्ड प्रोफाइल</span></div>
+    <section class="ward-hero">
+      <div class="ward-cover"><div class="cover-pattern"></div><span class="ward-tag">आधिकारिक वार्ड प्रोफाइल</span><div class="ward-avatar" aria-hidden="true">⌂</div></div>
+      <div class="ward-intro"><div class="eyebrow">आपका स्थानीय क्षेत्र</div><h1 id="wardTitle">वार्ड प्रोफाइल <em>जल्द उपलब्ध होगी</em></h1><p id="wardSubtitle">इस पेज पर आपके वार्ड, क्षेत्र और जनप्रतिनिधि से जुड़ी सत्यापित जानकारी दिखाई जाएगी।</p><div class="ward-meta"><span>⌖ <b id="wardArea">क्षेत्र की जानकारी लंबित</b></span><span>▦ <b id="wardNumber">वार्ड नंबर —</b></span></div></div>
+    </section>
+    <section class="ward-content-grid">
+      <article class="ward-panel representative-panel"><div class="panel-kicker">आपके जनप्रतिनिधि</div><div class="representative-placeholder">व्यक्ति</div><h2 id="repName">जनप्रतिनिधि का नाम</h2><p id="repRole">पद / जिम्मेदारी</p><div class="panel-divider"></div><p class="muted-copy">जनप्रतिनिधि की सत्यापित प्रोफाइल और संपर्क विवरण उपलब्ध होने पर यहाँ दिखेंगे।</p><div class="contact-actions"><span class="button button-disabled">कॉल सुविधा बाद में</span><span class="button button-disabled">WhatsApp बाद में</span></div></article>
+      <article class="ward-panel ward-info-panel"><div class="panel-kicker">वार्ड की जानकारी</div><h2>अपने क्षेत्र को जानें</h2><div class="info-row"><span>वार्ड नंबर</span><b id="infoNumber">—</b></div><div class="info-row"><span>क्षेत्र का नाम</span><b id="infoArea">जानकारी लंबित</b></div><div class="info-row"><span>जनप्रतिनिधि</span><b id="infoRep">जानकारी लंबित</b></div><div class="info-row"><span>सेवा स्थिति</span><b class="soft-status">सेटअप जारी है</b></div><div class="ward-help"><span>ⓘ</span><p>यह V2 प्रोफाइल टेम्पलेट है। वास्तविक वार्ड डेटा Firebase के सुरक्षित कनेक्शन और Manager द्वारा सत्यापन के बाद जोड़ा जाएगा।</p></div></article>
+    </section>
+    <section class="ward-cta"><div><div class="eyebrow eyebrow-light">नागरिक सेवा</div><h2>आपकी समस्या<br><em>हम तक पहुँचाएँ।</em></h2><p>शिकायत सुविधा सक्रिय होने पर आप यहीं से अपने वार्ड से जुड़ी समस्या दर्ज कर सकेंगे।</p></div><a class="button button-light" href="../complaint/new.html">शिकायत पेज देखें <span>→</span></a></section>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="../"><span class="brand-mark">P</span><span>PARSHD<span class="brand-dot">.</span><small>जनसेवा पोर्टल</small></span></a><span>© <span id="year"></span> Parshd.</span></footer>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    // Ward data will be connected to the approved V2 Firestore schema in a later phase.
+    const params = new URLSearchParams(location.search);
+    const wardId = params.get('ward');
+    if (wardId) document.title = `वार्ड ${wardId} | Parshd`;
+  </script>
+</body>
+</html>
