@@ -1,8 +1,21 @@
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // DENY BY DEFAULT. Add narrowly scoped rules after the V2 schema and
-    // every client read/write operation have been reviewed and tested.
+
+    // TEMPORARY CONNECTION TEST ONLY
+    match /connectionTests/{testId} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+
+      allow read, delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+
+      allow update: if false;
+    }
+
+    // All other collections remain blocked
     match /{document=**} {
       allow read, write: if false;
     }
