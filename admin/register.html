@@ -110,6 +110,11 @@
       cursor: pointer;
     }
 
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
     .help {
       color: #64748b;
       font-size: 12px;
@@ -148,15 +153,21 @@
       overflow-wrap: anywhere;
     }
 
-    .submit-placeholder {
-      margin-top: 20px;
-      padding: 14px;
-      text-align: center;
+    .submit-btn {
+      width: 100%;
+      min-height: 49px;
+      margin-top: 18px;
+      border: 0;
       border-radius: 10px;
-      background: #f1f5f9;
-      color: #475569;
-      font-size: 13px;
-      line-height: 1.6;
+      background: #111827;
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .submit-btn:disabled {
+      opacity: .65;
     }
 
     .login-link {
@@ -180,7 +191,6 @@
 <body>
 
 <main class="page">
-
   <section class="box">
 
     <header class="header">
@@ -212,6 +222,23 @@
           maxlength="10" placeholder="10 digit mobile number" required>
       </div>
 
+      <h2 class="section-title">Account Password</h2>
+
+      <div class="form-group">
+        <label for="password">Create Password</label>
+        <input id="password" type="password"
+          minlength="8" autocomplete="new-password"
+          placeholder="Minimum 8 characters" required>
+        <p class="help">कम से कम 8 characters का password रखें।</p>
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Confirm Password</label>
+        <input id="confirmPassword" type="password"
+          minlength="8" autocomplete="new-password"
+          placeholder="Enter password again" required>
+      </div>
+
       <h2 class="section-title">Location Information</h2>
 
       <div class="form-group">
@@ -240,17 +267,14 @@
 
       <div class="form-group">
         <label for="subdivisionSelect">Tehsil / Block / Taluk / Mandal</label>
-
         <div class="location-control">
           <select id="subdivisionSelect" disabled required>
             <option value="">पहले District चुनें</option>
           </select>
-
           <button type="button" class="add-btn" id="addSubdivision" disabled>
             + Add
           </button>
         </div>
-
         <p class="help">
           अपने क्षेत्र के अनुसार सही administrative subdivision चुनें।
         </p>
@@ -270,12 +294,10 @@
 
       <div class="form-group">
         <label for="localBodySelect">Local Body</label>
-
         <div class="location-control">
           <select id="localBodySelect" disabled required>
             <option value="">पहले Tehsil / Block चुनें</option>
           </select>
-
           <button type="button" class="add-btn" id="addLocalBody" disabled>
             + Add
           </button>
@@ -313,21 +335,24 @@
         State → District → Tehsil/Block → Local Body → Ward
       </div>
 
-      <div id="geoNotice" class="notice"></div>
+      <div id="geoNotice" class="notice" role="status"
+        aria-live="polite"></div>
 
-      <div class="submit-placeholder">
-        Location selection module तैयार है। Account creation और
-        password registration अंतिम Authentication phase में जोड़े जाएँगे।
-      </div>
+      <div id="registerNotice" class="notice" role="alert"
+        aria-live="polite"></div>
+
+      <button type="submit" class="submit-btn"
+        id="registerButton">
+        Create Account
+      </button>
 
     </form>
 
-    <a href="./index.html" class="login-link">
+    <a href="../auth/login.html" class="login-link">
       Already have an account? Login
     </a>
 
   </section>
-
 </main>
 
 <script type="module" src="./register-geo.js"></script>
