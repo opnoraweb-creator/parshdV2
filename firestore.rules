@@ -303,6 +303,10 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
     }
 
+match /publicComplaintTracking/{complaintId} {
+  allow get, list: if true;
+  allow create, update, delete: if false;
+}
     // =====================================================
     // DEFAULT DENY
     // =====================================================
