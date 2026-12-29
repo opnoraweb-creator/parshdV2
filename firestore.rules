@@ -4,9 +4,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // =================================================
+    // =====================================================
     // COMMON HELPERS
-    // =================================================
+    // =====================================================
 
     function signedIn() {
       return request.auth != null;
@@ -17,9 +17,13 @@ service cloud.firestore {
     }
 
     function validString(value, maxLength) {
-      return value is string
-        && value.size() > 0
-        && value.size() <= maxLength;
+      return value is string && value.size() <= maxLength;
+    }
+
+    function wardExists(wardId) {
+      return exists(
+        /databases/$(database)/documents/wards/$(wardId)
+      );
     }
 
     function wardData(wardId) {
@@ -30,39 +34,37 @@ service cloud.firestore {
 
     function ownsWard(wardId) {
       return signedIn()
-        && exists(
-          /databases/$(database)/documents/wards/$(wardId)
-        )
+        && wardExists(wardId)
         && wardData(wardId).parshadId == request.auth.uid;
     }
 
-    // =================================================
-    // PARSHAD PROFILES
-    // =================================================
+    function validComplaintWard(wardId, parshadId) {
+      return wardExists(wardId)
+        && wardData(wardId).active == true
+        && wardData(wardId).complaintEnabled == true
+        && wardData(wardId).parshadId == parshadId;
+    }
 
-    match /parshads/{parshadId} {
+    // =====================================================
+    // PARSHADS
+    // =====================================================
 
-      // Only the authenticated Parshad can read their profile.
-      allow get: if isOwner(parshadId);
+    match /parshads/{uid} {
 
+      allow get: if isOwner(uid);
       allow list: if false;
 
-      // Registration: create own profile only.
-      allow create: if isOwner(parshadId)
-        && request.resource.data.uid == parshadId
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
         && request.resource.data.status == "active"
         && request.resource.data.approved == true
         && request.resource.data.primaryWardId is string
         && request.resource.data.wardId
           == request.resource.data.primaryWardId
-        && request.resource.data.assignedWardIds
-          is list
+        && request.resource.data.assignedWardIds is list
         && request.resource.data.assignedWardIds.size() == 1;
 
-      // Profile and settings updates.
-      // Ward identity and account ownership cannot be changed here.
-      allow update: if isOwner(parshadId)
-        && request.resource.data.uid == resource.data.uid
+      allow update: if isOwner(uid)
         && request.resource.data.diff(resource.data)
           .affectedKeys()
           .hasOnly([
@@ -84,21 +86,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // =================================================
+    // =====================================================
     // WARDS
-    // =================================================
+    // =====================================================
 
     match /wards/{wardId} {
 
-      // Citizen portal needs to load active Ward details.
-      // Parshad can also read their own assigned Ward.
-      allow get: if
-        resource.data.active == true
+      allow get: if resource.data.active == true
         || ownsWard(wardId);
 
       allow list: if false;
 
-      // Registration creates Parshad and Ward in one transaction.
       allow create: if signedIn()
         && request.resource.data.wardId == wardId
         && request.resource.data.parshadId == request.auth.uid
@@ -111,8 +109,6 @@ service cloud.firestore {
           /databases/$(database)/documents/parshads/$(request.auth.uid)
         ).data.primaryWardId == wardId;
 
-      // Parshad may update display/profile information
-      // and complaint availability for their own Ward.
       allow update: if ownsWard(wardId)
         && request.resource.data.parshadId == resource.data.parshadId
         && request.resource.data.diff(resource.data)
@@ -136,186 +132,180 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // =================================================
-    // CITIZEN COMPLAINTS
-    // =================================================
+    // =====================================================
+    // COMPLAINTS
+    // =====================================================
 
     match /complaints/{complaintId} {
 
-      // Parshad can read only complaints assigned to them.
-      // Queries must include parshadId == request.auth.uid.
+      // Parshad can only read complaints assigned to their UID.
       allow get, list: if signedIn()
         && resource.data.parshadId == request.auth.uid;
 
-      // Citizen complaint submission without login.
+      // Citizen complaint creation.
       allow create: if
         request.resource.data.complaintId == complaintId
-
         && validString(
           request.resource.data.publicComplaintId,
           80
         )
-
-        && validString(
+        && request.resource.data.wardId is string
+        && request.resource.data.parshadId is string
+        && validComplaintWard(
           request.resource.data.wardId,
-          200
+          request.resource.data.parshadId
         )
-
-        && exists(
-          /databases/$(database)/documents/wards/$(request.resource.data.wardId)
+        && validString(
+          request.resource.data.citizenName,
+          80
         )
-
-        && wardData(request.resource.data.wardId).active == true
-
-        && wardData(request.resource.data.wardId).complaintEnabled == true
-
-        && request.resource.data.parshadId
-          == wardData(request.resource.data.wardId).parshadId
-
-        && validString(request.resource.data.citizenName, 80)
-
-        && validString(request.resource.data.citizenPhone, 10)
-
-        && validString(request.resource.data.address, 500)
-
-        && validString(request.resource.data.complaintText, 3000)
-
+        && request.resource.data.citizenName.size() >= 2
+        && request.resource.data.citizenPhone is string
+        && request.resource.data.citizenPhone.matches('^[6-9][0-9]{9}$')
+        && validString(
+          request.resource.data.address,
+          500
+        )
+        && validString(
+          request.resource.data.complaintText,
+          3000
+        )
+        && request.resource.data.complaintText.size() >= 5
         && request.resource.data.status == "new"
-
+        && request.resource.data.media is map
         && request.resource.data.media.images is list
-
         && request.resource.data.media.images.size() == 0
-
         && request.resource.data.media.video == null
-
         && request.resource.data.mediaUploadStatus
           in ["pending", "not_required"];
 
-      // Parshad can update complaint status only.
-      allow update: if signedIn()
-        && resource.data.parshadId == request.auth.uid
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly([
-            "status",
-            "updatedAt",
-            "solvedAt"
-          ])
-        && request.resource.data.status
-          in ["new", "pending", "solved"];
+      // -------------------------------------------------
+      // UPDATE: CITIZEN MEDIA UPLOAD OR PARSHAD STATUS
+      // -------------------------------------------------
+
+      allow update: if
+
+        // Citizen: only media fields can change.
+        (
+          !signedIn()
+          && resource.data.mediaUploadStatus == "pending"
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "media",
+              "mediaUploadStatus"
+            ])
+          && request.resource.data.mediaUploadStatus
+            in ["completed", "failed"]
+          && request.resource.data.media is map
+          && request.resource.data.media.images is list
+          && request.resource.data.media.images.size() <= 2
+        )
+
+        ||
+
+        // Parshad: only complaint status fields can change.
+        (
+          signedIn()
+          && resource.data.parshadId == request.auth.uid
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "status",
+              "updatedAt",
+              "solvedAt"
+            ])
+          && request.resource.data.status
+            in ["new", "pending", "solved"]
+        );
 
       allow delete: if false;
     }
 
-    // =================================================
+    // =====================================================
     // PUBLIC SOLVED COMPLAINTS
-    // =================================================
+    // Cloud Function will create/update these records.
+    // =====================================================
 
     match /publicSolvedComplaints/{complaintId} {
 
-      // Only sanitized public information should be stored here.
-      allow read: if true;
-
-      // Later, trusted backend function will create/update these.
-      allow write: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
-    // =================================================
-    // ALL INDIA GEOGRAPHY
-    // =================================================
+    // =====================================================
+    // GEOGRAPHY COLLECTIONS
+    // =====================================================
 
     match /geoStates/{locationId} {
+
       allow read: if true;
 
       allow create: if
-        validString(request.resource.data.name, 100)
+        request.resource.data.name is string
         && request.resource.data.normalizedName is string
-        && request.resource.data.active == true
-        && request.resource.data.countryCode == "IN";
+        && request.resource.data.countryCode == "IN"
+        && request.resource.data.active == true;
 
       allow update, delete: if false;
     }
 
     match /geoDistricts/{locationId} {
+
       allow read: if true;
 
       allow create: if
-        validString(request.resource.data.name, 100)
+        request.resource.data.name is string
         && request.resource.data.normalizedName is string
         && request.resource.data.stateId is string
-        && request.resource.data.active == true
-        && request.resource.data.countryCode == "IN";
+        && request.resource.data.active == true;
 
       allow update, delete: if false;
     }
 
     match /geoSubdivisions/{locationId} {
+
       allow read: if true;
 
       allow create: if
-        validString(request.resource.data.name, 100)
+        request.resource.data.name is string
         && request.resource.data.normalizedName is string
         && request.resource.data.stateId is string
         && request.resource.data.districtId is string
-        && request.resource.data.subdivisionType
-          in [
-            "tehsil",
-            "block",
-            "taluk",
-            "mandal",
-            "subdivision",
-            "other"
-          ]
-        && request.resource.data.active == true
-        && request.resource.data.countryCode == "IN";
+        && request.resource.data.active == true;
 
       allow update, delete: if false;
     }
 
     match /geoLocalBodies/{locationId} {
+
       allow read: if true;
 
       allow create: if
-        validString(request.resource.data.name, 100)
+        request.resource.data.name is string
         && request.resource.data.normalizedName is string
         && request.resource.data.stateId is string
         && request.resource.data.districtId is string
         && request.resource.data.subdivisionId is string
-        && request.resource.data.bodyType
-          in [
-            "municipal_corporation",
-            "municipality",
-            "municipal_council",
-            "nagar_panchayat",
-            "gram_panchayat",
-            "cantonment",
-            "other"
-          ]
-        && request.resource.data.active == true
-        && request.resource.data.countryCode == "IN";
+        && request.resource.data.active == true;
 
       allow update, delete: if false;
     }
 
-    // =================================================
+    // =====================================================
     // CONNECTION TESTS
-    // Keep temporary test access for now.
-    // =================================================
+    // Temporary testing collection only.
+    // =====================================================
 
     match /connectionTests/{testId} {
 
-      allow create: if signedIn()
+      allow read, write: if signedIn()
         && request.resource.data.uid == request.auth.uid;
-
-      allow read, delete: if signedIn()
-        && resource.data.uid == request.auth.uid;
-
-      allow update: if false;
     }
 
-    // =================================================
-    // DENY EVERYTHING ELSE
-    // =================================================
+    // =====================================================
+    // DEFAULT DENY
+    // =====================================================
 
     match /{document=**} {
       allow read, write: if false;
