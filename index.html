@@ -1,46 +1,1176 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
-  <meta name="description" content="Parshd — भारत के वार्ड नागरिकों के लिए डिजिटल शिकायत और जनसेवा प्लेटफॉर्म।">
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  >
+
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- iPhone / iPad PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Parshd">
+
+  <meta
+    name="description"
+    content="Parshd — भारत के वार्ड नागरिकों के लिए डिजिटल शिकायत और जनसेवा प्लेटफॉर्म।"
+  >
+
   <title>Parshd | Ward Citizen Service</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/responsive.css">
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="./manifest.json">
+
+  <!-- iOS Home Screen Icon -->
+  <link
+    rel="apple-touch-icon"
+    href="./assets/icons/icon-192.png"
+  >
+
+  <link rel="icon" href="./assets/icons/icon-192.png">
+
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    rel="preconnect"
+    href="https://fonts.gstatic.com"
+    crossorigin
+  >
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  >
+
   <style>
-    :root{font-family:Inter,"Noto Sans Devanagari",sans-serif;color:#111827;background:#f8fafc;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,a{font:inherit}.hidden{display:none!important}.wrap{width:min(1000px,92%);margin:auto}.top{background:#fff;border-bottom:1px solid #e5e7eb}.topin{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-size:23px;font-weight:800;color:#111827;text-decoration:none}.brand span{color:#2563eb}.nav{display:flex;gap:10px;align-items:center}.btn{border:0;border-radius:11px;padding:12px 17px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center}.primary{background:#111827;color:white}.light{background:#eff6ff;color:#1d4ed8}.hero{text-align:center;padding:76px 0 55px;background:linear-gradient(180deg,#fff,#eff6ff)}.hero h1{font-size:clamp(32px,5vw,54px);line-height:1.15;margin:18px auto;max-width:780px}.hero h1 span{color:#2563eb}.hero p{max-width:680px;margin:0 auto;color:#64748b;line-height:1.8}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:25px}.section{padding:42px 0}.section h2{text-align:center;margin:0 0 24px;font-size:27px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.info{background:white;border:1px solid #e5e7eb;border-radius:16px;padding:22px}.info h3{margin:8px 0}.info p{color:#64748b;line-height:1.7;margin:0}.footer{text-align:center;padding:25px;color:#64748b;border-top:1px solid #e5e7eb;background:white}.loader{position:fixed;inset:0;background:#fff;z-index:20;display:flex;align-items:center;justify-content:center;color:#64748b}.portal{min-height:100vh;background:#f8fafc}.portalhead{background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:5}.portalheadin{min-height:68px;display:flex;align-items:center;gap:13px}.logo{width:45px;height:45px;border-radius:50%;object-fit:cover;background:#e5e7eb}.headtxt{min-width:0;flex:1}.headtxt strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.muted{color:#64748b;font-size:13px}.menu{border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:10px 13px;font-size:20px}.main{width:min(850px,94%);margin:auto;padding:22px 0 45px}.profile{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:22px;display:flex;align-items:center;gap:18px}.photo{width:88px;height:88px;border-radius:16px;object-fit:cover;background:#e5e7eb}.profile h1{margin:5px 0;font-size:23px}.tag{display:inline-block;background:#eff6ff;color:#1d4ed8;padding:5px 10px;border-radius:30px;font-size:12px;font-weight:700}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:21px;margin-top:16px}.panel h2{font-size:19px;margin:0 0 9px}.panel p{color:#64748b;line-height:1.7}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}.tile{border:1px solid #e5e7eb;background:#fff;border-radius:13px;padding:17px;text-align:left;cursor:pointer;font-weight:700}.tile span{display:block;font-size:23px;margin-bottom:8px}.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:13px;padding:15px;color:#1e40af;line-height:1.6}.side{position:fixed;z-index:12;right:0;top:0;height:100%;width:min(320px,85%);background:#fff;box-shadow:-10px 0 35px #0002;padding:20px;transform:translateX(110%);transition:.2s}.side.open{transform:translateX(0)}.side button{width:100%;margin:7px 0;text-align:left;background:#f8fafc;border:0;border-radius:10px;padding:14px}.overlay{position:fixed;inset:0;background:#0006;z-index:11}.error{width:min(520px,92%);margin:80px auto;background:white;border:1px solid #fecaca;border-radius:16px;padding:25px;text-align:center}.error p{color:#64748b;line-height:1.7}.contact{display:flex;gap:10px;flex-wrap:wrap}.contact a{background:#16a34a;color:#fff;text-decoration:none;border-radius:10px;padding:12px 15px;font-weight:700}@media(max-width:680px){.cards{grid-template-columns:1fr}.hero{padding:55px 0 40px}.nav .btn{padding:10px}.profile{align-items:flex-start}.photo{width:72px;height:72px}.grid2{grid-template-columns:1fr 1fr}}
+    :root {
+      font-family: Inter, "Noto Sans Devanagari", sans-serif;
+      color: #111827;
+      background: #f8fafc;
+      font-synthesis: none;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      width: 100%;
+      min-height: 100%;
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      width: 100%;
+      min-width: 320px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      overflow-x: hidden;
+      background: #f8fafc;
+      padding:
+        env(safe-area-inset-top)
+        env(safe-area-inset-right)
+        env(safe-area-inset-bottom)
+        env(safe-area-inset-left);
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    img {
+      max-width: 100%;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .wrap {
+      width: min(1000px, 92%);
+      margin: auto;
+    }
+
+    /* HEADER */
+
+    .top {
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .topin {
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      font-size: 23px;
+      font-weight: 800;
+      color: #111827;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand span {
+      color: #2563eb;
+    }
+
+    .nav {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 44px;
+      border: 0;
+      border-radius: 11px;
+      padding: 11px 17px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      max-width: 100%;
+    }
+
+    .primary {
+      background: #111827;
+      color: white;
+    }
+
+    .light {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    /* LANDING PAGE */
+
+    .hero {
+      text-align: center;
+      padding: 76px 0 55px;
+      background: linear-gradient(180deg, #fff, #eff6ff);
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 5vw, 54px);
+      line-height: 1.2;
+      margin: 18px auto;
+      max-width: 780px;
+      overflow-wrap: anywhere;
+    }
+
+    .hero h1 span {
+      color: #2563eb;
+    }
+
+    .hero p {
+      max-width: 680px;
+      margin: 0 auto;
+      color: #64748b;
+      line-height: 1.8;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 25px;
+    }
+
+    .section {
+      padding: 42px 0;
+    }
+
+    .section h2 {
+      text-align: center;
+      margin: 0 0 24px;
+      font-size: 27px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .info {
+      min-width: 0;
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .info h3 {
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .info p {
+      color: #64748b;
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 25px;
+      color: #64748b;
+      border-top: 1px solid #e5e7eb;
+      background: white;
+    }
+
+    /* CITIZEN PORTAL */
+
+    .portal {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #f8fafc;
+    }
+
+    .portalhead {
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .portalheadin {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .logo {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #e5e7eb;
+      flex-shrink: 0;
+    }
+
+    .headtxt {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .headtxt strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .muted {
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .menu {
+      min-width: 44px;
+      min-height: 44px;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .main {
+      width: min(850px, 94%);
+      margin: auto;
+      padding: 22px 0 45px;
+    }
+
+    .profile {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .photo {
+      width: 88px;
+      height: 88px;
+      border-radius: 16px;
+      object-fit: cover;
+      background: #e5e7eb;
+      flex-shrink: 0;
+    }
+
+    .profile h1 {
+      margin: 5px 0;
+      font-size: 23px;
+      overflow-wrap: anywhere;
+    }
+
+    .tag {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 5px 10px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 21px;
+      margin-top: 16px;
+      min-width: 0;
+    }
+
+    .panel h2 {
+      font-size: 19px;
+      margin: 0 0 9px;
+    }
+
+    .panel p {
+      color: #64748b;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .tile {
+      min-width: 0;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      border-radius: 13px;
+      padding: 17px;
+      text-align: left;
+      cursor: pointer;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .tile span {
+      display: block;
+      font-size: 23px;
+      margin-bottom: 8px;
+    }
+
+    .notice {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 13px;
+      padding: 15px;
+      color: #1e40af;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* SIDE MENU */
+
+    .side {
+      position: fixed;
+      z-index: 12;
+      right: 0;
+      top: 0;
+      height: 100%;
+      height: 100dvh;
+      width: min(320px, 85%);
+      background: #fff;
+      box-shadow: -10px 0 35px #0002;
+      padding:
+        calc(20px + env(safe-area-inset-top))
+        20px
+        calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(110%);
+      transition: .2s;
+      overflow-y: auto;
+    }
+
+    .side.open {
+      transform: translateX(0);
+    }
+
+    .side button {
+      width: 100%;
+      margin: 7px 0;
+      text-align: left;
+      background: #f8fafc;
+      border: 0;
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: #0006;
+      z-index: 11;
+    }
+
+    .error {
+      width: min(520px, 92%);
+      margin: 80px auto;
+      background: white;
+      border: 1px solid #fecaca;
+      border-radius: 16px;
+      padding: 25px;
+      text-align: center;
+    }
+
+    .error p {
+      color: #64748b;
+      line-height: 1.7;
+    }
+
+    .contact {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .contact a {
+      background: #16a34a;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 10px;
+      padding: 12px 15px;
+      font-weight: 700;
+    }
+
+    /* PWA INSTALL BUTTON */
+
+    #installAppButton {
+      position: fixed;
+      right: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 9990;
+      display: none;
+      min-height: 48px;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 13px;
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 8px 25px #2563eb47;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #installAppButton.show {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* iOS INSTALL INSTRUCTIONS */
+
+    .ios-install-box {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(15px + env(safe-area-inset-bottom));
+      z-index: 9995;
+      display: none;
+      padding: 18px;
+      padding-right: 48px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 10px 35px #0002;
+      color: #111827;
+      line-height: 1.6;
+    }
+
+    .ios-install-box.show {
+      display: block;
+    }
+
+    .ios-install-box p {
+      margin: 8px 0 0;
+      color: #475569;
+      font-size: 14px;
+    }
+
+    .ios-install-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 0;
+      background: #f1f5f9;
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+    }
+
+    /* LOADER */
+
+    .loader {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+    }
+
+    /* RESPONSIVE */
+
+    @media (max-width: 680px) {
+      .wrap {
+        width: 92%;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding: 55px 0 40px;
+      }
+
+      .hero h1 {
+        font-size: clamp(29px, 8vw, 40px);
+      }
+
+      .nav {
+        gap: 6px;
+      }
+
+      .nav .btn {
+        padding: 9px 11px;
+        font-size: 12px;
+        min-height: 40px;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+
+      .topin {
+        min-height: 64px;
+        gap: 8px;
+      }
+
+      .section {
+        padding: 32px 0;
+      }
+
+      .section h2 {
+        font-size: 23px;
+      }
+
+      .profile {
+        align-items: flex-start;
+        padding: 16px;
+        gap: 13px;
+      }
+
+      .photo {
+        width: 72px;
+        height: 72px;
+      }
+
+      .profile h1 {
+        font-size: 20px;
+      }
+
+      .grid2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .tile {
+        padding: 13px;
+        font-size: 13px;
+      }
+
+      .panel {
+        padding: 16px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .topin {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px 0;
+      }
+
+      .nav {
+        width: 100%;
+      }
+
+      .nav .btn {
+        flex: 1;
+      }
+
+      .profile {
+        gap: 10px;
+      }
+
+      .photo {
+        width: 62px;
+        height: 62px;
+      }
+
+      .grid2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
+
 <body>
-  <div id="appLoader" class="loader">Parshd खोल रहे हैं…</div>
+
+  <!-- LOADER -->
+  <div id="appLoader" class="loader">
+    Parshd खोल रहे हैं…
+  </div>
+
+  <!-- PWA INSTALL BUTTON -->
+  <button
+    id="installAppButton"
+    type="button"
+  >
+    📲 App Install करें
+  </button>
+
+  <!-- iOS INSTALL GUIDE -->
+  <div
+    id="iosInstallBox"
+    class="ios-install-box"
+    role="dialog"
+    aria-label="iPhone पर Parshd install करें"
+  >
+    <button
+      id="iosInstallClose"
+      class="ios-install-close"
+      type="button"
+      aria-label="Close"
+    >
+      ✕
+    </button>
+
+    <strong>📲 Parshd App Install करें</strong>
+
+    <p>
+      Safari में Share ↗ बटन दबाएँ।
+      फिर <strong>Add to Home Screen</strong> चुनें
+      और Add पर tap करें।
+    </p>
+  </div>
+
+  <!-- LANDING PAGE -->
   <section id="landingPage">
-    <header class="top"><div class="wrap topin"><a class="brand" href="./">Parshd<span>.</span></a><nav class="nav"><a class="btn light" href="./admin/register.html">Parshad Registration</a><a class="btn primary" href="./admin/index.html">Login</a></nav></div></header>
-    <section class="hero"><div class="wrap"><span class="tag">भारत के वार्डों के लिए डिजिटल जनसेवा</span><h1>आपके वार्ड की समस्या,<br><span>अब सीधे आपके Parshad तक</span></h1><p>Parshd एक डिजिटल प्लेटफॉर्म है जहाँ नागरिक अपने वार्ड की शिकायत दर्ज कर सकते हैं और उसका status track कर सकते हैं। QR scan करके अपने वार्ड के पोर्टल पर पहुँचें।</p><div class="actions"><a class="btn primary" href="./admin/register.html">Parshad के रूप में जुड़ें</a><a class="btn light" href="#how">कैसे काम करता है?</a></div></div></section>
-    <section id="how" class="section wrap"><h2>कैसे काम करता है?</h2><div class="cards"><article class="info"><span>📱</span><h3>QR Scan करें</h3><p>अपने वार्ड का Parshad द्वारा साझा किया गया QR code scan करें।</p></article><article class="info"><span>📝</span><h3>शिकायत दर्ज करें</h3><p>अपनी समस्या, पता और ज़रूरत हो तो photo/video साझा करें।</p></article><article class="info"><span>🔎</span><h3>Status Track करें</h3><p>Complaint ID की मदद से शिकायत की स्थिति देखें।</p></article></div></section>
-    <section class="section wrap"><h2>Parshd की सुविधाएँ</h2><div class="cards"><article class="info"><h3>Ward-wise Portal</h3><p>हर वार्ड का अपना अलग नागरिक पोर्टल।</p></article><article class="info"><h3>Complaint Tracking</h3><p>नई, pending और solved शिकायतों की स्थिति।</p></article><article class="info"><h3>Direct Contact</h3><p>Parshad द्वारा उपलब्ध WhatsApp संपर्क और जानकारी।</p></article></div></section>
-    <footer class="footer">© <span id="landingYear"></span> Parshd · Ward Citizen Service Platform</footer>
+
+    <header class="top">
+      <div class="wrap topin">
+
+        <a class="brand" href="./">
+          Parshd<span>.</span>
+        </a>
+
+        <nav class="nav">
+          <a
+            class="btn light"
+            href="./admin/register.html"
+          >
+            Parshad Registration
+          </a>
+
+          <a
+            class="btn primary"
+            href="./admin/index.html"
+          >
+            Login
+          </a>
+        </nav>
+
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="wrap">
+
+        <span class="tag">
+          भारत के वार्डों के लिए डिजिटल जनसेवा
+        </span>
+
+        <h1>
+          आपके वार्ड की समस्या,<br>
+          <span>अब सीधे आपके Parshad तक</span>
+        </h1>
+
+        <p>
+          Parshd एक डिजिटल प्लेटफॉर्म है जहाँ नागरिक
+          अपने वार्ड की शिकायत दर्ज कर सकते हैं और
+          उसका status track कर सकते हैं।
+          QR scan करके अपने वार्ड के पोर्टल पर पहुँचें।
+        </p>
+
+        <div class="actions">
+
+          <a
+            class="btn primary"
+            href="./admin/register.html"
+          >
+            Parshad के रूप में जुड़ें
+          </a>
+
+          <a
+            class="btn light"
+            href="#how"
+          >
+            कैसे काम करता है?
+          </a>
+
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section wrap">
+
+      <h2>कैसे काम करता है?</h2>
+
+      <div class="cards">
+
+        <article class="info">
+          <span>📱</span>
+          <h3>QR Scan करें</h3>
+          <p>
+            अपने वार्ड का Parshad द्वारा साझा किया गया
+            QR code scan करें।
+          </p>
+        </article>
+
+        <article class="info">
+          <span>📝</span>
+          <h3>शिकायत दर्ज करें</h3>
+          <p>
+            अपनी समस्या, पता और ज़रूरत हो तो
+            photo/video साझा करें।
+          </p>
+        </article>
+
+        <article class="info">
+          <span>🔎</span>
+          <h3>Status Track करें</h3>
+          <p>
+            Complaint ID की मदद से शिकायत की स्थिति देखें।
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="section wrap">
+
+      <h2>Parshd की सुविधाएँ</h2>
+
+      <div class="cards">
+
+        <article class="info">
+          <h3>Ward-wise Portal</h3>
+          <p>हर वार्ड का अपना अलग नागरिक पोर्टल।</p>
+        </article>
+
+        <article class="info">
+          <h3>Complaint Tracking</h3>
+          <p>नई, pending और solved शिकायतों की स्थिति।</p>
+        </article>
+
+        <article class="info">
+          <h3>Direct Contact</h3>
+          <p>
+            Parshad द्वारा उपलब्ध WhatsApp संपर्क और जानकारी।
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <footer class="footer">
+      © <span id="landingYear"></span>
+      Parshd · Ward Citizen Service Platform
+    </footer>
+
   </section>
 
+  <!-- CITIZEN PORTAL -->
   <section id="app" class="portal hidden">
-    <header class="portalhead"><div class="wrap portalheadin"><img id="partyLogo" class="logo" src="assets/images/default-logo.png" alt="Logo"><div class="headtxt"><strong id="headerWardArea">Ward Citizen Service</strong><span class="muted" id="headerWardNumber">Parshd</span></div><button id="menuButton" class="menu" aria-label="Menu">☰</button></div></header>
+
+    <header class="portalhead">
+
+      <div class="wrap portalheadin">
+
+        <img
+          id="partyLogo"
+          class="logo"
+          src="./assets/images/default-logo.png"
+          alt="Logo"
+        >
+
+        <div class="headtxt">
+          <strong id="headerWardArea">
+            Ward Citizen Service
+          </strong>
+
+          <span
+            class="muted"
+            id="headerWardNumber"
+          >
+            Parshd
+          </span>
+        </div>
+
+        <button
+          id="menuButton"
+          class="menu"
+          aria-label="Menu"
+          type="button"
+        >
+          ☰
+        </button>
+
+      </div>
+
+    </header>
+
     <main class="main">
-      <section class="profile"><img id="parshadPhoto" class="photo" src="assets/images/default-profile.png" alt="Parshad"><div><span id="designation" class="tag">Ward Parshad</span><h1 id="parshadName">Parshad</h1><div class="muted">Ward <strong id="wardNumber">—</strong> · <span id="profileAddress">—</span></div></div></section>
-      <section id="aboutSection" class="panel hidden"><h2>परिचय</h2><p id="aboutText"></p></section>
-      <section class="panel"><h2>अपने वार्ड की शिकायत दर्ज करें</h2><p>सड़क, सफाई, पानी, स्ट्रीट लाइट या अन्य स्थानीय समस्या की जानकारी दें।</p><button id="registerComplaintButton" class="btn primary">📝 शिकायत दर्ज करें</button><div id="complaintClosedMessage" class="notice hidden">फिलहाल इस वार्ड में ऑनलाइन शिकायत दर्ज करना उपलब्ध नहीं है। कृपया बाद में प्रयास करें।</div></section>
-      <section class="grid2"><button id="trackComplaintButton" class="tile"><span>🔎</span>शिकायत ट्रैक करें</button><button id="solvedProblemsButton" class="tile"><span>✅</span>हल हुई समस्याएँ</button></section>
-      <section id="contactSection" class="panel hidden"><h2>संपर्क करें</h2><div class="contact"><a id="whatsappButton" href="#" target="_blank" rel="noopener">WhatsApp पर संपर्क करें</a></div></section>
-      <section class="panel"><h2>वार्ड जानकारी</h2><p>Ward: <strong id="infoWardNumber">—</strong><br>Area: <strong id="infoWardArea">—</strong><br><span id="locationBreadcrumb"></span></p></section>
-      <section class="notice" style="margin-top:16px"><strong>समस्या समाधान संबंधी सूचना</strong><br>आपकी शिकायत संबंधित Parshad तक पहुँचाई जाएगी। समाधान में समस्या और संबंधित विभाग की प्रक्रिया के अनुसार समय लग सकता है।</section>
+
+      <section class="profile">
+
+        <img
+          id="parshadPhoto"
+          class="photo"
+          src="./assets/images/default-profile.png"
+          alt="Parshad"
+        >
+
+        <div>
+          <span id="designation" class="tag">
+            Ward Parshad
+          </span>
+
+          <h1 id="parshadName">
+            Parshad
+          </h1>
+
+          <div class="muted">
+            Ward
+            <strong id="wardNumber">—</strong>
+            ·
+            <span id="profileAddress">—</span>
+          </div>
+        </div>
+
+      </section>
+
+      <section
+        id="aboutSection"
+        class="panel hidden"
+      >
+        <h2>परिचय</h2>
+        <p id="aboutText"></p>
+      </section>
+
+      <section class="panel">
+
+        <h2>अपने वार्ड की शिकायत दर्ज करें</h2>
+
+        <p>
+          सड़क, सफाई, पानी, स्ट्रीट लाइट या अन्य
+          स्थानीय समस्या की जानकारी दें।
+        </p>
+
+        <button
+          id="registerComplaintButton"
+          class="btn primary"
+          type="button"
+        >
+          📝 शिकायत दर्ज करें
+        </button>
+
+        <div
+          id="complaintClosedMessage"
+          class="notice hidden"
+        >
+          फिलहाल इस वार्ड में ऑनलाइन शिकायत दर्ज करना
+          उपलब्ध नहीं है। कृपया बाद में प्रयास करें।
+        </div>
+
+      </section>
+
+      <section class="grid2">
+
+        <button
+          id="trackComplaintButton"
+          class="tile"
+          type="button"
+        >
+          <span>🔎</span>
+          शिकायत ट्रैक करें
+        </button>
+
+        <button
+          id="solvedProblemsButton"
+          class="tile"
+          type="button"
+        >
+          <span>✅</span>
+          हल हुई समस्याएँ
+        </button>
+
+      </section>
+
+      <section
+        id="contactSection"
+        class="panel hidden"
+      >
+        <h2>संपर्क करें</h2>
+
+        <div class="contact">
+          <a
+            id="whatsappButton"
+            href="#"
+            target="_blank"
+            rel="noopener"
+          >
+            WhatsApp पर संपर्क करें
+          </a>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h2>वार्ड जानकारी</h2>
+
+        <p>
+          Ward:
+          <strong id="infoWardNumber">—</strong>
+          <br>
+
+          Area:
+          <strong id="infoWardArea">—</strong>
+          <br>
+
+          <span id="locationBreadcrumb"></span>
+        </p>
+
+      </section>
+
+      <section
+        class="notice"
+        style="margin-top:16px"
+      >
+        <strong>समस्या समाधान संबंधी सूचना</strong>
+        <br>
+
+        आपकी शिकायत संबंधित Parshad तक पहुँचाई जाएगी।
+        समाधान में समस्या और संबंधित विभाग की प्रक्रिया
+        के अनुसार समय लग सकता है।
+      </section>
+
     </main>
-    <div id="menuOverlay" class="overlay hidden"></div><aside id="sideMenu" class="side" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Menu</strong><button id="closeMenuButton" aria-label="Close">✕</button></div><button id="menuHome">🏠 Home</button><button id="menuComplaint">📝 Register Complaint</button><button id="menuTrack">🔎 Track Complaint</button><button id="menuSolved">✅ Solved Problems</button></aside>
+
+    <div
+      id="menuOverlay"
+      class="overlay hidden"
+    ></div>
+
+    <aside
+      id="sideMenu"
+      class="side"
+      aria-hidden="true"
+    >
+
+      <div
+        style="display:flex;justify-content:space-between;align-items:center"
+      >
+        <strong>Menu</strong>
+
+        <button
+          id="closeMenuButton"
+          aria-label="Close"
+          type="button"
+        >
+          ✕
+        </button>
+      </div>
+
+      <button id="menuHome" type="button">
+        🏠 Home
+      </button>
+
+      <button id="menuComplaint" type="button">
+        📝 Register Complaint
+      </button>
+
+      <button id="menuTrack" type="button">
+        🔎 Track Complaint
+      </button>
+
+      <button id="menuSolved" type="button">
+        ✅ Solved Problems
+      </button>
+
+    </aside>
+
   </section>
-  <section id="errorMessage" class="error hidden"><h2>जानकारी उपलब्ध नहीं</h2><p id="errorText">Ward information नहीं मिली।</p><button id="reloadButton" class="btn primary">दोबारा प्रयास करें</button></section>
-  <script>document.getElementById('landingYear').textContent=new Date().getFullYear();</script>
-  <script type="module" src="js/app.js"></script>
+
+  <!-- ERROR -->
+  <section id="errorMessage" class="error hidden">
+
+    <h2>जानकारी उपलब्ध नहीं</h2>
+
+    <p id="errorText">
+      Ward information नहीं मिली।
+    </p>
+
+    <button
+      id="reloadButton"
+      class="btn primary"
+      type="button"
+    >
+      दोबारा प्रयास करें
+    </button>
+
+  </section>
+
+  <script>
+    document.getElementById("landingYear").textContent =
+      new Date().getFullYear();
+
+    // PWA install state
+    let deferredInstallPrompt = null;
+
+    const installButton =
+      document.getElementById("installAppButton");
+
+    const iosInstallBox =
+      document.getElementById("iosInstallBox");
+
+    const iosInstallClose =
+      document.getElementById("iosInstallClose");
+
+    function isIOS() {
+      return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (
+          navigator.platform === "MacIntel" &&
+          navigator.maxTouchPoints > 1
+        );
+    }
+
+    function isStandalone() {
+      return (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    if (!isStandalone()) {
+      if (isIOS()) {
+        installButton.classList.add("show");
+      }
+    }
+
+    installButton.addEventListener("click", async () => {
+      if (isIOS()) {
+        iosInstallBox.classList.add("show");
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+
+        await deferredInstallPrompt.userChoice;
+
+        deferredInstallPrompt = null;
+        installButton.classList.remove("show");
+        return;
+      }
+
+      alert(
+        'Browser menu में जाकर "Install Parshd" या "Add to Home Screen" चुनें।'
+      );
+    });
+
+    iosInstallClose.addEventListener("click", () => {
+      iosInstallBox.classList.remove("show");
+    });
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+
+      if (!isStandalone() && !isIOS()) {
+        installButton.classList.add("show");
+      }
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      installButton.classList.remove("show");
+      iosInstallBox.classList.remove("show");
+    });
+  </script>
+
+  <!-- Existing Citizen App Controller -->
+  <script
+    type="module"
+    src="./js/app.js"
+  ></script>
+
 </body>
 </html>
