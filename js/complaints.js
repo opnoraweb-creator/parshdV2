@@ -1,27 +1,40 @@
+
 // =========================================================
 // PARSHD V2 — CITIZEN COMPLAINT REGISTRATION
 // File: js/complaints.js
 // Firebase Project: parshdv2
-// Firestore: complaints/{complaintId}
-// Ward: wards/{wardId}
 // =========================================================
 
-import { db, storage } from "./firebase-config.js";
+import {
+  db,
+  storage,
+  functions
+} from "./firebase-config.js";
 
 import {
-  collection,
   doc,
   getDoc,
-  setDoc,
-  updateDoc,
-  serverTimestamp
+  updateDoc
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+import {
+  httpsCallable
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 import {
   ref,
   uploadBytes,
   getDownloadURL
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
+
+// =========================================================
+// CLOUD FUNCTION
+// =========================================================
+
+const registerCitizenComplaint = httpsCallable(
+  functions,
+  "registerCitizenComplaint"
+);
 
 // =========================================================
 // CONFIGURATION
@@ -92,7 +105,6 @@ function setSubmitting(value) {
 
 // =========================================================
 // GET WARD ID FROM URL
-// Supports ?wardId= and ?ward=
 // =========================================================
 
 function getWardIdFromURL() {
@@ -147,9 +159,7 @@ async function loadWard() {
   };
 
   if (ward.active === false) {
-    throw new Error(
-      "यह Ward फिलहाल सक्रिय नहीं है।"
-    );
+    throw new Error("यह Ward फिलहाल सक्रिय नहीं है।");
   }
 
   if (
@@ -234,7 +244,9 @@ function getFormData() {
   }
 
   if (!/^[6-9]\d{9}$/.test(citizenPhone)) {
-    throw new Error("कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।");
+    throw new Error(
+      "कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।"
+    );
   }
 
   if (!address) {
@@ -250,7 +262,9 @@ function getFormData() {
   }
 
   if (complaintText.length > 3000) {
-    throw new Error("शिकायत अधिकतम 3000 अक्षरों की हो सकती है।");
+    throw new Error(
+      "शिकायत अधिकतम 3000 अक्षरों की हो सकती है।"
+    );
   }
 
   return {
@@ -444,7 +458,8 @@ async function captureLocation() {
 
     setText(
       "locationStatus",
-      error.message + " आप बिना GPS के भी शिकायत दर्ज कर सकते हैं।"
+      error.message +
+      " आप बिना GPS के भी शिकायत दर्ज कर सकते हैं।"
     );
 
     if (button) {
@@ -459,38 +474,12 @@ async function captureLocation() {
 }
 
 // =========================================================
-// PUBLIC COMPLAINT ID
-// =========================================================
-
-function createPublicComplaintId(wardNumber) {
-  const now = new Date();
-
-  const year = String(now.getFullYear()).slice(-2);
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-
-  const suffix = random[0]
-    .toString(36)
-    .toUpperCase()
-    .slice(0, 7)
-    .padStart(7, "0");
-
-  const safeWard = String(wardNumber || "WARD")
-    .replace(/[^a-zA-Z0-9-]/g, "")
-    .slice(0, 12);
-
-  return `P-${safeWard}-${year}${month}${day}-${suffix}`;
-}
-
-// =========================================================
 // FILE EXTENSION
 // =========================================================
 
 function getFileExtension(file) {
   const nameParts = String(file.name || "").split(".");
+
   const extension = nameParts.length > 1
     ? nameParts.pop().toLowerCase()
     : "";
@@ -588,112 +577,107 @@ async function uploadComplaintMedia(
 }
 
 // =========================================================
-// CREATE COMPLAINT DOCUMENT
+// CREATE COMPLAINT THROUGH CLOUD FUNCTION
 // =========================================================
 
 async function createComplaint(formData, photos, video) {
-  const ward = State.ward;
-
-  if (!ward || !State.wardId) {
+  if (!State.ward || !State.wardId) {
     throw new Error("Ward की जानकारी उपलब्ध नहीं है।");
   }
 
-  // Re-read the Ward immediately before submission.
-  // This checks whether the Ward is still active.
+  const hasMedia = photos.length > 0 || Boolean(video);
 
-  const wardRef = doc(db, "wards", State.wardId);
-  const latestWardSnap = await getDoc(wardRef);
+  // Server verifies Ward, Parshad and duplicate complaint.
+  // Citizen cannot supply or override the Parshad ID.
 
-  if (!latestWardSnap.exists()) {
-    throw new Error("यह Ward अब उपलब्ध नहीं है।");
+  let response;
+
+  try {
+    response = await registerCitizenComplaint({
+      wardId: State.wardId,
+
+      citizenName: formData.citizenName,
+      citizenPhone: formData.citizenPhone,
+      address: formData.address,
+      complaintText: formData.complaintText,
+
+      location: State.location || null,
+
+      hasMedia
+    });
+
+  } catch (error) {
+    console.error("Cloud Function registration error:", error);
+
+    if (
+      error.code === "functions/already-exists" ||
+      error.code === "already-exists"
+    ) {
+      throw new Error(
+        "इस मोबाइल नंबर से इस Ward में पहले से एक शिकायत लंबित है। कृपया पुरानी शिकायत का समाधान होने तक प्रतीक्षा करें।"
+      );
+    }
+
+    if (
+      error.code === "functions/failed-precondition" ||
+      error.code === "failed-precondition"
+    ) {
+      throw new Error(
+        error.message ||
+        "इस Ward में फिलहाल शिकायत दर्ज नहीं की जा सकती।"
+      );
+    }
+
+    if (
+      error.code === "functions/invalid-argument" ||
+      error.code === "invalid-argument"
+    ) {
+      throw new Error(
+        error.message || "कृपया शिकायत की जानकारी जाँचें।"
+      );
+    }
+
+    throw new Error(
+      error.message ||
+      "शिकायत दर्ज नहीं हो सकी। कृपया दोबारा प्रयास करें।"
+    );
   }
 
-  const latestWard = latestWardSnap.data();
+  const result = response.data;
 
   if (
-    latestWard.active === false ||
-    latestWard.complaintEnabled === false ||
-    latestWard.complaintEnabled === "false" ||
-    latestWard.complaintEnabled === 0 ||
-    latestWard.complaintEnabled === "0"
+    !result ||
+    result.success !== true ||
+    !result.complaintId ||
+    !result.publicComplaintId
   ) {
-    throw new Error("इस Ward में शिकायत दर्ज करने की सुविधा उपलब्ध नहीं है।");
+    throw new Error(
+      "शिकायत का जवाब सही नहीं मिला। कृपया स्थिति जाँचें।"
+    );
   }
 
-  const parshadId = String(
-    latestWard.parshadId || ""
-  ).trim();
-
-  if (!parshadId) {
-    throw new Error("इस Ward का अधिकृत Parshad उपलब्ध नहीं है।");
-  }
-
-  const wardNumber =
-    latestWard.wardNumber ||
-    latestWard.number ||
-    "—";
-
-  const complaintRef = doc(collection(db, "complaints"));
-  const complaintId = complaintRef.id;
-
-  const publicComplaintId = createPublicComplaintId(wardNumber);
-
-  const complaintData = {
-    complaintId,
-    publicComplaintId,
-
-    // Derived from the currently loaded Ward record.
-    wardId: State.wardId,
-    parshadId,
-
-    wardNumber: String(wardNumber),
-
-    stateId: latestWard.stateId || "",
-    stateName: latestWard.stateName || "",
-
-    districtId: latestWard.districtId || "",
-    districtName: latestWard.districtName || "",
-
-    subdivisionId: latestWard.subdivisionId || "",
-    subdivisionName: latestWard.subdivisionName || "",
-
-    localBodyId: latestWard.localBodyId || "",
-    localBodyName: latestWard.localBodyName || "",
-
-    citizenName: formData.citizenName,
-    citizenPhone: formData.citizenPhone,
-    address: formData.address,
-    complaintText: formData.complaintText,
-
-    location: State.location || null,
-
-    media: {
-      images: [],
-      video: null
-    },
-
-    mediaUploadStatus:
-      photos.length || video ? "pending" : "not_required",
-
-    status: "new",
-
-    createdAt: serverTimestamp(),
-    solvedAt: null
-  };
-
-  // Save the complaint first.
-  // The complaint remains saved even if media upload fails.
-
-  await setDoc(complaintRef, complaintData);
-
+  const complaintId = result.complaintId;
   let mediaUploadError = null;
 
-  if (photos.length || video) {
+  // =====================================================
+  // MEDIA VALIDATION AND UPLOAD
+  // Complaint is already safely registered at this point.
+  // =====================================================
+
+  if (hasMedia) {
     try {
+      await validateMedia(photos, video);
+
       const media = await uploadComplaintMedia(
         photos,
         video,
         State.wardId,
+        complaintId
+      );
+
+      const complaintRef = doc(
+        db,
+        "complaints",
         complaintId
       );
 
@@ -703,14 +687,21 @@ async function createComplaint(formData, photos, video) {
       });
 
     } catch (error) {
-      console.error("Media upload failed:", error);
+      console.error("Media upload/validation failed:", error);
 
       mediaUploadError = error;
 
       try {
+        const complaintRef = doc(
+          db,
+          "complaints",
+          complaintId
+        );
+
         await updateDoc(complaintRef, {
           mediaUploadStatus: "failed"
         });
+
       } catch (updateError) {
         console.error(
           "Could not update media status:",
@@ -722,8 +713,8 @@ async function createComplaint(formData, photos, video) {
 
   return {
     complaintId,
-    publicComplaintId,
-    wardId: State.wardId,
+    publicComplaintId: result.publicComplaintId,
+    wardId: result.wardId || State.wardId,
     status: "new",
     mediaUploadError
   };
@@ -796,15 +787,15 @@ async function handleSubmit(event) {
 
   try {
     if (!State.ward) {
-      throw new Error("Ward की जानकारी अभी लोड नहीं हुई है।");
+      throw new Error(
+        "Ward की जानकारी अभी लोड नहीं हुई है।"
+      );
     }
 
     const formData = getFormData();
 
     const photos = getSelectedPhotos();
     const video = getSelectedVideo();
-
-    await validateMedia(photos, video);
 
     setSubmitting(true);
 
@@ -817,10 +808,14 @@ async function handleSubmit(event) {
     showSuccess(result);
 
   } catch (error) {
-    console.error("Complaint registration error:", error);
+    console.error(
+      "Complaint registration error:",
+      error
+    );
 
     showNotice(
-      error.message || "शिकायत दर्ज नहीं हो सकी। कृपया दोबारा प्रयास करें।",
+      error.message ||
+      "शिकायत दर्ज नहीं हो सकी। कृपया दोबारा प्रयास करें।",
       "error"
     );
 
@@ -913,7 +908,8 @@ async function initializeComplaintPage() {
     console.error("Ward loading failed:", error);
 
     showNotice(
-      error.message || "Ward की जानकारी लोड नहीं हो सकी।",
+      error.message ||
+      "Ward की जानकारी लोड नहीं हो सकी।",
       "error"
     );
 
