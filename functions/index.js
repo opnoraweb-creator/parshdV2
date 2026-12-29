@@ -1,13 +1,32 @@
-const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
+
+const crypto = require("crypto");
+
+const {
+  onDocumentCreated,
+  onDocumentUpdated
+} = require("firebase-functions/v2/firestore");
+
+const {
+  onCall,
+  HttpsError
+} = require("firebase-functions/v2/https");
+
 const { initializeApp } = require("firebase-admin/app");
-const { getFirestore } = require("firebase-admin/firestore");
+
+const {
+  getFirestore,
+  FieldValue
+} = require("firebase-admin/firestore");
 
 initializeApp();
 
 const db = getFirestore();
 const REGION = "asia-south1";
 
-// केवल सुरक्षित tracking fields — citizen की निजी जानकारी नहीं।
+// =====================================================
+// HELPERS
+// =====================================================
+
 function makePublicTrackingData(data) {
   return {
     publicComplaintId: data.publicComplaintId || "",
@@ -20,7 +39,295 @@ function makePublicTrackingData(data) {
   };
 }
 
-// नई शिकायत दर्ज होने पर tracking record बनाओ।
+function makeDuplicateLockId(wardId, phone) {
+  return crypto
+    .createHash("sha256")
+    .update(`${wardId}:${phone}`)
+    .digest("hex");
+}
+
+function createPublicComplaintId(wardNumber) {
+  const date = new Date()
+    .toISOString()
+    .slice(2, 10)
+    .replace(/-/g, "");
+
+  const random = crypto
+    .randomBytes(4)
+    .toString("hex")
+    .toUpperCase();
+
+  return `P-${wardNumber}-${date}-${random}`;
+}
+
+function validText(value, min, max) {
+  return (
+    typeof value === "string" &&
+    value.trim().length >= min &&
+    value.trim().length <= max
+  );
+}
+
+// =====================================================
+// SECURE CITIZEN COMPLAINT REGISTRATION
+// =====================================================
+
+exports.registerCitizenComplaint = onCall(
+  {
+    region: REGION,
+    enforceAppCheck: false
+  },
+  async (request) => {
+    const data = request.data || {};
+
+    const wardId =
+      typeof data.wardId === "string"
+        ? data.wardId.trim()
+        : "";
+
+    const citizenName =
+      typeof data.citizenName === "string"
+        ? data.citizenName.trim()
+        : "";
+
+    const citizenPhone =
+      typeof data.citizenPhone === "string"
+        ? data.citizenPhone.trim()
+        : "";
+
+    const address =
+      typeof data.address === "string"
+        ? data.address.trim()
+        : "";
+
+    const complaintText =
+      typeof data.complaintText === "string"
+        ? data.complaintText.trim()
+        : "";
+
+    if (!wardId) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Ward information is missing."
+      );
+    }
+
+    if (!validText(citizenName, 2, 80)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Please enter a valid name."
+      );
+    }
+
+    if (!/^[6-9][0-9]{9}$/.test(citizenPhone)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Please enter a valid 10-digit mobile number."
+      );
+    }
+
+    if (!validText(address, 1, 500)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Please enter a valid address."
+      );
+    }
+
+    if (!validText(complaintText, 5, 3000)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Please enter a valid complaint description."
+      );
+    }
+
+    const location =
+      data.location &&
+      typeof data.location === "object" &&
+      Number.isFinite(data.location.latitude) &&
+      Number.isFinite(data.location.longitude)
+        ? {
+            latitude: data.location.latitude,
+            longitude: data.location.longitude
+          }
+        : null;
+
+    const hasMedia = data.hasMedia === true;
+
+    const duplicateLockId =
+      makeDuplicateLockId(wardId, citizenPhone);
+
+    const lockRef = db
+      .collection("complaintDuplicateLocks")
+      .doc(duplicateLockId);
+
+    const wardRef = db
+      .collection("wards")
+      .doc(wardId);
+
+    const complaintRef = db
+      .collection("complaints")
+      .doc();
+
+    const result = await db.runTransaction(async (transaction) => {
+      const wardSnapshot = await transaction.get(wardRef);
+
+      if (!wardSnapshot.exists) {
+        throw new HttpsError(
+          "not-found",
+          "This Ward does not exist."
+        );
+      }
+
+      const ward = wardSnapshot.data();
+
+      if (
+        ward.active !== true ||
+        ward.complaintEnabled !== true ||
+        !ward.parshadId
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Complaint registration is not available for this Ward."
+        );
+      }
+
+      const lockSnapshot = await transaction.get(lockRef);
+
+      if (lockSnapshot.exists) {
+        const lock = lockSnapshot.data();
+
+        if (lock.complaintId) {
+          const previousComplaintRef = db
+            .collection("complaints")
+            .doc(lock.complaintId);
+
+          const previousComplaintSnapshot =
+            await transaction.get(previousComplaintRef);
+
+          if (
+            previousComplaintSnapshot.exists &&
+            previousComplaintSnapshot.data().status !== "solved"
+          ) {
+            throw new HttpsError(
+              "already-exists",
+              "A complaint from this mobile number is already active in this Ward."
+            );
+          }
+        }
+      }
+
+      const publicComplaintId =
+        createPublicComplaintId(ward.wardNumber || "NA");
+
+      const complaintData = {
+        complaintId: complaintRef.id,
+        publicComplaintId,
+
+        wardId,
+        parshadId: ward.parshadId,
+        wardNumber: ward.wardNumber || "",
+
+        stateId: ward.stateId || "",
+        stateName: ward.stateName || "",
+        districtId: ward.districtId || "",
+        districtName: ward.districtName || "",
+        subdivisionId: ward.subdivisionId || "",
+        subdivisionName: ward.subdivisionName || "",
+        localBodyId: ward.localBodyId || "",
+        localBodyName: ward.localBodyName || "",
+
+        citizenName,
+        citizenPhone,
+        address,
+        complaintText,
+        location,
+
+        media: {
+          images: [],
+          video: null
+        },
+
+        mediaUploadStatus: hasMedia
+          ? "pending"
+          : "not_required",
+
+        status: "new",
+        createdAt: FieldValue.serverTimestamp(),
+        solvedAt: null
+      };
+
+      transaction.set(complaintRef, complaintData);
+
+      transaction.set(lockRef, {
+        wardId,
+        complaintId: complaintRef.id,
+        createdAt: FieldValue.serverTimestamp()
+      });
+
+      return {
+        complaintId: complaintRef.id,
+        publicComplaintId,
+        wardId
+      };
+    });
+
+    return {
+      success: true,
+      ...result
+    };
+  }
+);
+
+// =====================================================
+// RELEASE DUPLICATE LOCK WHEN COMPLAINT IS SOLVED
+// =====================================================
+
+exports.releaseSolvedComplaintLock = onDocumentUpdated(
+  {
+    document: "complaints/{complaintId}",
+    region: REGION
+  },
+  async (event) => {
+    const before = event.data?.before?.data();
+    const after = event.data?.after?.data();
+
+    if (!before || !after) return;
+
+    if (
+      before.status === "solved" ||
+      after.status !== "solved"
+    ) {
+      return;
+    }
+
+    const wardId = after.wardId;
+    const phone = after.citizenPhone;
+
+    if (!wardId || !phone) return;
+
+    const lockId = makeDuplicateLockId(wardId, phone);
+
+    const lockRef = db
+      .collection("complaintDuplicateLocks")
+      .doc(lockId);
+
+    await db.runTransaction(async (transaction) => {
+      const lockSnapshot = await transaction.get(lockRef);
+
+      if (
+        lockSnapshot.exists &&
+        lockSnapshot.data().complaintId === event.params.complaintId
+      ) {
+        transaction.delete(lockRef);
+      }
+    });
+  }
+);
+
+// =====================================================
+// PUBLIC TRACKING — CREATE
+// =====================================================
+
 exports.createPublicComplaintTracking = onDocumentCreated(
   {
     document: "complaints/{complaintId}",
@@ -28,19 +335,24 @@ exports.createPublicComplaintTracking = onDocumentCreated(
   },
   async (event) => {
     const complaint = event.data?.data();
+
     if (!complaint) return;
 
     const trackingRef = db
       .collection("publicComplaintTracking")
       .doc(event.params.complaintId);
 
-    await trackingRef.set(makePublicTrackingData(complaint), {
-      merge: true
-    });
+    await trackingRef.set(
+      makePublicTrackingData(complaint),
+      { merge: true }
+    );
   }
 );
 
-// Parshad status बदले तो tracking भी update करो।
+// =====================================================
+// PUBLIC TRACKING — UPDATE
+// =====================================================
+
 exports.updatePublicComplaintTracking = onDocumentUpdated(
   {
     document: "complaints/{complaintId}",
@@ -48,14 +360,16 @@ exports.updatePublicComplaintTracking = onDocumentUpdated(
   },
   async (event) => {
     const complaint = event.data?.after?.data();
+
     if (!complaint) return;
 
     const trackingRef = db
       .collection("publicComplaintTracking")
       .doc(event.params.complaintId);
 
-    await trackingRef.set(makePublicTrackingData(complaint), {
-      merge: true
-    });
+    await trackingRef.set(
+      makePublicTrackingData(complaint),
+      { merge: true }
+    );
   }
 );
