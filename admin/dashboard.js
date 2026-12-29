@@ -1,9 +1,19 @@
 // =========================================================
 // PARSHD V2 — PARSHAD DASHBOARD
-// Uses the separate parshdv2 Firebase project.
+// Firebase Authentication + Dashboard Data
+// Firebase Project: parshdv2
 // =========================================================
 
-import { auth, db } from "../js/firebase-config.js";
+import {
+    auth,
+    db,
+    authPersistenceReady
+} from "../js/firebase-config.js";
+
+import {
+    onAuthStateChanged,
+    signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
     collection,
@@ -43,29 +53,48 @@ let currentParshad = null;
 let currentWard = null;
 let myComplaints = [];
 
+// =========================================================
+// LOADING
+// =========================================================
+
 function showLoading() {
-    if (elements.loading) elements.loading.style.display = "flex";
+    if (elements.loading) {
+        elements.loading.style.display = "flex";
+    }
 }
 
 function hideLoading() {
-    if (elements.loading) elements.loading.style.display = "none";
+    if (elements.loading) {
+        elements.loading.style.display = "none";
+    }
 }
+
+// =========================================================
+// NOTICE
+// =========================================================
 
 function showNotice(message) {
     if (!elements.notice) return;
+
     elements.notice.textContent = message;
     elements.notice.classList.add("show");
 }
 
 function hideNotice() {
     if (!elements.notice) return;
+
     elements.notice.textContent = "";
     elements.notice.classList.remove("show");
 }
 
+// =========================================================
+// SAFE TEXT AND IMAGE
+// =========================================================
+
 function setText(element, value) {
     if (element) {
-        element.textContent = value == null ? "" : String(value);
+        element.textContent =
+            value == null ? "" : String(value);
     }
 }
 
@@ -89,6 +118,10 @@ function escapeHTML(value) {
         .replace(/'/g, "&#039;");
 }
 
+// =========================================================
+// DATE
+// =========================================================
+
 function toMillis(value) {
     if (!value) return 0;
 
@@ -108,7 +141,9 @@ function toMillis(value) {
 function formatDate(value) {
     const millis = toMillis(value);
 
-    if (!millis) return "तारीख उपलब्ध नहीं";
+    if (!millis) {
+        return "तारीख उपलब्ध नहीं";
+    }
 
     return new Date(millis).toLocaleString("hi-IN", {
         dateStyle: "medium",
@@ -116,10 +151,18 @@ function formatDate(value) {
     });
 }
 
-function normalizeStatus(value) {
-    const status = String(value || "new").trim().toLowerCase();
+// =========================================================
+// COMPLAINT STATUS
+// =========================================================
 
-    if (["solved", "resolved", "closed"].includes(status)) {
+function normalizeStatus(value) {
+    const status = String(value || "new")
+        .trim()
+        .toLowerCase();
+
+    if (
+        ["solved", "resolved", "closed"].includes(status)
+    ) {
         return "solved";
     }
 
@@ -134,7 +177,7 @@ function normalizeStatus(value) {
 }
 
 // =========================================================
-// RENDER PROFILE — UPDATED
+// RENDER PROFILE
 // =========================================================
 
 function renderProfile() {
@@ -142,7 +185,6 @@ function renderProfile() {
     const parshad = currentParshad || {};
     const ward = currentWard || {};
 
-    // Profile Manager saves these fields with Url suffix.
     const name =
         parshad.name ||
         parshad.fullName ||
@@ -176,19 +218,18 @@ function renderProfile() {
         ward.phone ||
         "";
 
-    // Support both old and new field names.
     const logoUrl =
         parshad.partyLogoUrl ||
-        parshad.partyLogo ||
         ward.partyLogoUrl ||
+        parshad.partyLogo ||
         ward.partyLogo ||
         parshad.organizationLogo ||
         "";
 
     const photoUrl =
         parshad.profilePhotoUrl ||
-        parshad.profilePhoto ||
         ward.profilePhotoUrl ||
+        parshad.profilePhoto ||
         ward.profilePhoto ||
         parshad.photoURL ||
         "";
@@ -395,6 +436,11 @@ async function loadParshadAndWard(uid) {
     const wardId = String(
         currentParshad.primaryWardId ||
         currentParshad.wardId ||
+        (
+            Array.isArray(currentParshad.assignedWardIds)
+                ? currentParshad.assignedWardIds[0]
+                : ""
+        ) ||
         ""
     ).trim();
 
@@ -514,12 +560,61 @@ function setupNavigation() {
         });
     });
 
-    $("logoutButton")?.addEventListener("click", async () => {
+    // REAL FIREBASE LOGOUT
 
-        showNotice(
-            "Logout सुविधा authentication phase में connect की जाएगी। अभी कोई session change नहीं किया गया।"
+    $("logoutButton")?.addEventListener(
+        "click",
+        async () => {
+
+            try {
+
+                await signOut(auth);
+
+                window.location.href = "../auth/login.html";
+
+            } catch (error) {
+
+                console.error("Logout error:", error);
+
+                showNotice(
+                    "Logout नहीं हो सका। कृपया दोबारा प्रयास करें।"
+                );
+            }
+        }
+    );
+}
+
+// =========================================================
+// WAIT FOR FIREBASE AUTH SESSION
+// =========================================================
+
+function waitForAuthUser() {
+
+    return new Promise((resolve, reject) => {
+
+        let unsubscribe = null;
+
+        unsubscribe = onAuthStateChanged(
+            auth,
+
+            (user) => {
+
+                if (unsubscribe) {
+                    unsubscribe();
+                }
+
+                resolve(user);
+            },
+
+            (error) => {
+
+                if (unsubscribe) {
+                    unsubscribe();
+                }
+
+                reject(error);
+            }
         );
-
     });
 }
 
@@ -534,39 +629,25 @@ async function initializeDashboard() {
 
     try {
 
-        currentUser = auth.currentUser;
+        // Wait until Firebase persistence is ready.
+        await authPersistenceReady;
+
+        // Wait for Firebase to restore the saved login session.
+        currentUser = await waitForAuthUser();
 
         if (!currentUser) {
 
-            setText(
-                elements.profileName,
-                "Parshad Login आवश्यक"
-            );
-
-            setText(
-                elements.profileMeta,
-                "Dashboard का live data देखने के लिए V2 authentication जोड़ना बाकी है।"
-            );
-
-            setText(
-                elements.profileStatus,
-                "Authentication pending"
-            );
-
-            updateStatistics([]);
-            renderRecentComplaints([]);
-
-            showNotice(
-                "यह V2 Dashboard UI तैयार है। Login/Registration को तय योजना के अनुसार सबसे आखिरी चरण में जोड़ा जाएगा; इसलिए अभी account data load नहीं किया गया।"
-            );
-
+            window.location.href = "../auth/login.html";
             return;
         }
 
+        // Load Parshad and Ward information.
         await loadParshadAndWard(currentUser.uid);
 
+        // Render profile and images.
         renderProfile();
 
+        // Load complaints.
         myComplaints = await loadMyComplaints(
             currentUser.uid
         );
@@ -589,7 +670,8 @@ async function initializeDashboard() {
 
         setText(
             elements.profileMeta,
-            error?.message || "कृपया बाद में दोबारा प्रयास करें।"
+            error?.message ||
+            "कृपया बाद में दोबारा प्रयास करें।"
         );
 
         setText(
@@ -598,16 +680,16 @@ async function initializeDashboard() {
         );
 
         updateStatistics([]);
+
         renderRecentComplaints([]);
 
         showNotice(
-            "Dashboard data load नहीं हो सका। Firebase configuration, document structure और Firestore Rules verify करें।"
+            "Dashboard data load नहीं हो सका। Firebase configuration, profile documents और Firestore Rules जाँचें।"
         );
 
     } finally {
 
         hideLoading();
-
     }
 }
 
