@@ -5,30 +5,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0f172a">
-
   <title>Ward QR Code | Parshd</title>
 
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
 
   <style>
+    * { box-sizing: border-box; }
+
     .qr-container {
-      width: min(850px, 94%);
-      margin: 30px auto;
+      width: min(900px, 94%);
+      margin: 25px auto;
     }
 
-    .qr-heading {
-      margin-bottom: 22px;
-    }
-
-    .qr-heading h1 {
-      font-size: 25px;
-      margin-bottom: 7px;
-    }
-
-    .qr-heading p {
-      color: #64748b;
-    }
+    .qr-heading { margin-bottom: 20px; }
+    .qr-heading h1 { font-size: 25px; margin-bottom: 7px; }
+    .qr-heading p { color: #64748b; }
 
     .qr-card {
       background: var(--card-bg, #fff);
@@ -61,40 +53,163 @@
       line-height: 1.8;
     }
 
-    .qr-details p {
-      margin: 4px 0;
+    .qr-details p { margin: 4px 0; overflow-wrap: anywhere; }
+
+    /* DOWNLOADABLE POSTER */
+    .poster {
+      width: 100%;
+      max-width: 760px;
+      margin: 25px auto;
+      padding: 28px 24px 24px;
+      background: #fff;
+      color: #172b35;
+      border: 1px solid #e5e7eb;
+      border-left: 5px solid #2563eb;
+      border-right: 5px solid #2563eb;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .poster-logo {
+      width: 85px;
+      height: 85px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 12px;
+    }
+
+    .poster-org {
+      font-size: 17px;
+      font-weight: 800;
+      color: #15803d;
+      margin: 5px 0;
       overflow-wrap: anywhere;
     }
 
-    .qr-preview {
+    .poster-tagline {
+      font-size: 12px;
+      color: #64748b;
+      margin: 5px 0 15px;
+    }
+
+    .poster-title {
+      font-size: 25px;
+      line-height: 1.3;
+      font-weight: 850;
+      color: #153c38;
+      margin: 12px 0 5px;
+      overflow-wrap: anywhere;
+    }
+
+    .poster-subtitle {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 25px;
+    }
+
+    .poster-content {
+      display: grid;
+      grid-template-columns: 1fr 190px;
+      align-items: center;
+      justify-content: center;
+      gap: 25px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .poster-qr-area {
       display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: center;
-      margin: 22px 0;
+      min-width: 0;
+    }
+
+    .poster-qr-frame {
+      padding: 8px;
+      border: 3px solid #f97316;
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     #qrCode {
-      width: 260px;
-      min-height: 260px;
+      width: 240px;
+      min-height: 240px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
       background: white;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
     }
 
     #qrCode img,
     #qrCode canvas {
       max-width: 100%;
       height: auto;
+      display: block;
     }
 
     .qr-placeholder {
       color: #94a3b8;
       font-size: 14px;
+      padding: 15px;
+    }
+
+    .scan-label {
+      margin-top: 12px;
+      padding: 12px 25px;
+      border-radius: 30px;
+      background: #07834b;
+      color: white;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .scan-small {
+      font-size: 10px;
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    .poster-profile-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .poster-profile-photo {
+      width: 135px;
+      height: 135px;
+      object-fit: cover;
+      border-radius: 13px;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 16px rgba(0,0,0,.18);
+      background: #f1f5f9;
+    }
+
+    .poster-organization {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 2px solid #e2e8f0;
+      font-size: 14px;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .poster-parshad-name {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 8px;
+      color: #153c38;
+      overflow-wrap: anywhere;
+    }
+
+    .poster-footer {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #64748b;
+      overflow-wrap: anywhere;
     }
 
     .qr-link-box {
@@ -132,10 +247,7 @@
       color: #0f172a;
     }
 
-    .qr-btn:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
+    .qr-btn:disabled { opacity: .5; cursor: not-allowed; }
 
     .qr-notice {
       display: none;
@@ -153,129 +265,193 @@
       margin-top: 15px;
     }
 
-    @media(max-width:480px) {
-      .qr-card {
-        padding: 16px;
+    @media(max-width:600px) {
+      .qr-card { padding: 15px; }
+
+      .poster {
+        padding: 20px 10px;
+      }
+
+      .poster-content {
+        grid-template-columns: minmax(0, 1fr) 105px;
+        gap: 10px;
       }
 
       #qrCode {
-        width: 230px;
-        min-height: 230px;
+        width: 190px;
+        min-height: 190px;
       }
 
-      .qr-actions {
-        flex-direction: column;
+      .poster-profile-photo {
+        width: 95px;
+        height: 105px;
       }
 
-      .qr-btn {
-        width: 100%;
+      .poster-title { font-size: 19px; }
+      .poster-org { font-size: 14px; }
+      .poster-logo { width: 70px; height: 70px; }
+      .scan-label { padding: 10px 16px; font-size: 12px; }
+
+      .qr-actions { flex-direction: column; }
+      .qr-btn { width: 100%; }
+    }
+
+    @media(max-width:360px) {
+      .poster-content {
+        grid-template-columns: minmax(0, 1fr) 82px;
+        gap: 5px;
       }
+
+      #qrCode {
+        width: 160px;
+        min-height: 160px;
+      }
+
+      .poster-profile-photo {
+        width: 78px;
+        height: 90px;
+      }
+    }
+
+    @media print {
+      body { background: white !important; }
+      .qr-heading, .qr-controls, .qr-actions,
+      .qr-notice, .qr-help, .qr-details { display: none !important; }
+      .qr-container { width: 100%; margin: 0; }
+      .qr-card { border: 0; padding: 0; margin: 0; }
+      .poster { max-width: 100%; margin: 0; }
     }
   </style>
 </head>
 
 <body>
 
-  <main class="qr-container">
+<main class="qr-container">
 
-    <header class="qr-heading">
-      <h1>Ward QR Code</h1>
-      <p>
-        अपने Ward का QR Code डाउनलोड करें और नागरिकों तक पहुँचाएँ।
-      </p>
-    </header>
+  <header class="qr-heading">
+    <h1>Ward QR Code</h1>
+    <p>अपने Ward का QR Code डाउनलोड करें और नागरिकों तक पहुँचाएँ।</p>
+  </header>
 
-    <section class="qr-card">
+  <section class="qr-card">
 
-      <label class="qr-label" for="wardSelect">
-        अपना Ward चुनें
-      </label>
+    <div class="qr-controls">
+      <label class="qr-label" for="wardSelect">अपना Ward चुनें</label>
 
       <select id="wardSelect" class="qr-select">
         <option value="">Ward लोड हो रहे हैं...</option>
       </select>
 
       <div id="wardDetails" class="qr-details" style="display:none">
-
         <p><strong>Ward Number:</strong> <span id="wardNumber">—</span></p>
-
         <p><strong>Ward Name:</strong> <span id="wardName">—</span></p>
-
         <p><strong>Local Body:</strong> <span id="localBody">—</span></p>
-
         <p><strong>District:</strong> <span id="districtName">—</span></p>
-
         <p><strong>State:</strong> <span id="stateName">—</span></p>
-
         <p><strong>Unique Ward ID:</strong> <span id="uniqueWardId">—</span></p>
+      </div>
+    </div>
 
+    <!-- POSTER -->
+    <div id="poster" class="poster">
+
+      <img
+        id="posterLogo"
+        class="poster-logo"
+        src="../assets/images/default-logo.png"
+        alt="Organization Logo"
+      >
+
+      <div id="posterOrganizationName" class="poster-org">
+        Organization Name
       </div>
 
-      <div class="qr-preview">
+      <div class="poster-tagline">
+        Your Voice | Our Priority | Better Ward Services
+      </div>
 
-        <div id="qrCode">
-          <span class="qr-placeholder">
-            Ward चुनने पर QR Code यहाँ दिखाई देगा।
-          </span>
+      <h2 id="posterWardTitle" class="poster-title">
+        WARD COMPLAINT PORTAL
+      </h2>
+
+      <div class="poster-subtitle">
+        नागरिकों की शिकायत और समाधान का डिजिटल माध्यम
+      </div>
+
+      <div class="poster-content">
+
+        <div class="poster-qr-area">
+          <div class="poster-qr-frame">
+            <div id="qrCode">
+              <span class="qr-placeholder">Ward चुनें।</span>
+            </div>
+          </div>
+
+          <div class="scan-label">
+            SCAN ME
+            <div class="scan-small">Open Ward Complaint Portal</div>
+          </div>
         </div>
 
-        <p style="margin-top:12px;font-weight:600">
-          Scan करके Citizen Portal खोलें
-        </p>
-
-        <div id="citizenLink" class="qr-link-box">
-          Citizen Portal Link यहाँ दिखाई देगा।
+        <div class="poster-profile-area">
+          <img
+            id="posterProfilePhoto"
+            class="poster-profile-photo"
+            src="../assets/images/default-profile.png"
+            alt="Parshad Photo"
+          >
         </div>
 
       </div>
 
-      <div class="qr-actions">
-
-        <button
-          type="button"
-          id="downloadQR"
-          class="qr-btn"
-          disabled
-        >
-          QR Download करें
-        </button>
-
-        <button
-          type="button"
-          id="copyLink"
-          class="qr-btn secondary"
-          disabled
-        >
-          Link Copy करें
-        </button>
-
-        <button
-          type="button"
-          id="openPortal"
-          class="qr-btn secondary"
-          disabled
-        >
-          Portal खोलें
-        </button>
-
+      <div class="poster-organization">
+        Organization / Ward Representative
       </div>
 
-      <div id="qrNotice" class="qr-notice"></div>
+      <div id="posterParshadName" class="poster-parshad-name">
+        Parshad Name
+      </div>
 
-      <p class="qr-help">
-        इस QR Code को अपने Ward के सार्वजनिक स्थानों पर लगाएँ।
-        नागरिक इसे Scan करके शिकायत दर्ज कर सकेंगे और अपनी शिकायत
-        Track कर सकेंगे।
-      </p>
+      <div id="posterFooter" class="poster-footer">
+        Ward details यहाँ दिखाई देंगी।
+      </div>
 
-    </section>
+    </div>
 
-  </main>
+    <div id="citizenLink" class="qr-link-box">
+      Citizen Portal Link यहाँ दिखाई देगा।
+    </div>
 
-  <!-- QR Code Library -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <div class="qr-actions">
 
-  <script type="module" src="./qr.js"></script>
+      <button type="button" id="downloadQR" class="qr-btn" disabled>
+        पूरा Poster Download करें
+      </button>
+
+      <button type="button" id="copyLink" class="qr-btn secondary" disabled>
+        Link Copy करें
+      </button>
+
+      <button type="button" id="openPortal" class="qr-btn secondary" disabled>
+        Portal खोलें
+      </button>
+
+    </div>
+
+    <div id="qrNotice" class="qr-notice"></div>
+
+    <p class="qr-help">
+      इस QR Code को अपने Ward के सार्वजनिक स्थानों पर लगाएँ।
+      नागरिक इसे Scan करके शिकायत दर्ज कर सकेंगे और अपनी शिकायत
+      Track कर सकेंगे।
+    </p>
+
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module" src="./qr.js"></script>
 
 </body>
 </html>
