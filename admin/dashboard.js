@@ -1,10 +1,10 @@
 // =========================================================
 // PARSHD V2 — PARSHAD DASHBOARD
 // Uses the separate parshdv2 Firebase project.
-// Authentication is intentionally not implemented here yet.
 // =========================================================
 
 import { auth, db } from "../js/firebase-config.js";
+
 import {
     collection,
     doc,
@@ -64,15 +64,19 @@ function hideNotice() {
 }
 
 function setText(element, value) {
-    if (element) element.textContent = value == null ? "" : String(value);
+    if (element) {
+        element.textContent = value == null ? "" : String(value);
+    }
 }
 
 function setImage(element, source, fallback) {
     if (!element) return;
+
     element.onerror = () => {
         element.onerror = null;
         element.src = fallback;
     };
+
     element.src = source || fallback;
 }
 
@@ -87,15 +91,25 @@ function escapeHTML(value) {
 
 function toMillis(value) {
     if (!value) return 0;
-    if (typeof value.toMillis === "function") return value.toMillis();
-    if (typeof value.toDate === "function") return value.toDate().getTime();
+
+    if (typeof value.toMillis === "function") {
+        return value.toMillis();
+    }
+
+    if (typeof value.toDate === "function") {
+        return value.toDate().getTime();
+    }
+
     const parsed = new Date(value).getTime();
+
     return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function formatDate(value) {
     const millis = toMillis(value);
+
     if (!millis) return "तारीख उपलब्ध नहीं";
+
     return new Date(millis).toLocaleString("hi-IN", {
         dateStyle: "medium",
         timeStyle: "short"
@@ -104,175 +118,502 @@ function formatDate(value) {
 
 function normalizeStatus(value) {
     const status = String(value || "new").trim().toLowerCase();
-    if (["solved", "resolved", "closed"].includes(status)) return "solved";
-    if (["pending", "in_progress", "in-progress", "processing"].includes(status)) return "pending";
+
+    if (["solved", "resolved", "closed"].includes(status)) {
+        return "solved";
+    }
+
+    if (
+        ["pending", "in_progress", "in-progress", "processing"]
+            .includes(status)
+    ) {
+        return "pending";
+    }
+
     return "new";
 }
 
+// =========================================================
+// RENDER PROFILE — UPDATED
+// =========================================================
+
 function renderProfile() {
+
     const parshad = currentParshad || {};
     const ward = currentWard || {};
-    const name = parshad.name || parshad.fullName || "Parshad";
 
-    setText(elements.welcomeTitle, `नमस्ते, ${name}`);
+    // Profile Manager saves these fields with Url suffix.
+    const name =
+        parshad.name ||
+        parshad.fullName ||
+        ward.name ||
+        "Parshad";
+
+    const designation =
+        parshad.designation ||
+        ward.designation ||
+        "Ward Parshad";
+
+    const wardNumber =
+        parshad.wardNumber ||
+        ward.wardNumber ||
+        parshad.assignedWardNumber ||
+        ward.number ||
+        "";
+
+    const area =
+        parshad.areaName ||
+        ward.areaName ||
+        ward.localBodyName ||
+        parshad.localBodyName ||
+        ward.subdivisionName ||
+        parshad.subdivisionName ||
+        "";
+
+    const phone =
+        parshad.phone ||
+        parshad.mobile ||
+        ward.phone ||
+        "";
+
+    // Support both old and new field names.
+    const logoUrl =
+        parshad.partyLogoUrl ||
+        parshad.partyLogo ||
+        ward.partyLogoUrl ||
+        ward.partyLogo ||
+        parshad.organizationLogo ||
+        "";
+
+    const photoUrl =
+        parshad.profilePhotoUrl ||
+        parshad.profilePhoto ||
+        ward.profilePhotoUrl ||
+        ward.profilePhoto ||
+        parshad.photoURL ||
+        "";
+
+    setText(
+        elements.welcomeTitle,
+        `नमस्ते, ${name}`
+    );
+
     setText(elements.profileName, name);
 
     const locationParts = [
-        ward.wardName || (ward.wardNumber ? `Ward ${ward.wardNumber}` : ""),
-        ward.localBodyName || parshad.localBodyName,
-        ward.subdivisionName || parshad.subdivisionName,
-        ward.districtName || parshad.districtName,
-        ward.stateName || parshad.stateName,
-        parshad.mobile || parshad.phone
+        designation,
+        wardNumber ? `Ward ${wardNumber}` : "",
+        area,
+        phone
     ].filter(Boolean);
 
-    setText(elements.profileMeta, locationParts.length ? locationParts.join(" • ") : "आपकी वार्ड जानकारी उपलब्ध नहीं है।");
+    setText(
+        elements.profileMeta,
+        locationParts.length
+            ? locationParts.join(" • ")
+            : "आपकी वार्ड जानकारी उपलब्ध नहीं है।"
+    );
 
-    setImage(elements.partyLogo, parshad.partyLogo || parshad.organizationLogo, "../assets/images/default-logo.png");
-    setImage(elements.profilePhoto, parshad.profilePhoto || parshad.photoURL, "../assets/images/default-profile.png");
+    setImage(
+        elements.partyLogo,
+        logoUrl,
+        "../assets/images/default-logo.png"
+    );
 
-    const complaintsEnabled = ward.complaintEnabled !== false && ward.active !== false && parshad.active !== false;
-    setText(elements.profileStatus, complaintsEnabled ? "सक्रिय" : "शिकायतें बंद");
-    if (elements.profileStatus) elements.profileStatus.classList.toggle("is-off", !complaintsEnabled);
+    setImage(
+        elements.profilePhoto,
+        photoUrl,
+        "../assets/images/default-profile.png"
+    );
+
+    const complaintsEnabled =
+        ward.complaintEnabled !== false &&
+        ward.active !== false &&
+        parshad.active !== false;
+
+    setText(
+        elements.profileStatus,
+        complaintsEnabled ? "सक्रिय" : "शिकायतें बंद"
+    );
+
+    if (elements.profileStatus) {
+        elements.profileStatus.classList.toggle(
+            "is-off",
+            !complaintsEnabled
+        );
+    }
 }
 
+// =========================================================
+// STATISTICS
+// =========================================================
+
 function updateStatistics(complaints) {
-    const counts = { new: 0, pending: 0, solved: 0 };
-    complaints.forEach((complaint) => counts[normalizeStatus(complaint.status)]++);
+
+    const counts = {
+        new: 0,
+        pending: 0,
+        solved: 0
+    };
+
+    complaints.forEach((complaint) => {
+        counts[normalizeStatus(complaint.status)]++;
+    });
+
     setText(elements.newCount, counts.new);
     setText(elements.pendingCount, counts.pending);
     setText(elements.solvedCount, counts.solved);
 }
 
-function createComplaintRow(complaint) {
-    const citizen = escapeHTML(complaint.citizenName || complaint.name || "नागरिक");
-    const description = escapeHTML(complaint.complaintText || complaint.description || "शिकायत का विवरण उपलब्ध नहीं है।");
-    const publicId = escapeHTML(complaint.publicComplaintId || complaint.complaintCode || complaint.id || "");
-    const status = normalizeStatus(complaint.status);
-    const statusLabel = status === "solved" ? "समाधान हुआ" : status === "pending" ? "प्रक्रिया में" : "नई";
-    const date = escapeHTML(formatDate(complaint.createdAt || complaint.createdOn));
-    const wardLabel = complaint.wardNumber ? ` • Ward ${escapeHTML(complaint.wardNumber)}` : "";
+// =========================================================
+// RECENT COMPLAINTS
+// =========================================================
 
-    return `<article class="complaint-row">
-        <div class="complaint-main">
-            <strong class="complaint-name">${citizen}</strong>
-            <span class="complaint-text">${description}</span>
-            <small class="complaint-meta">${publicId} • ${date}${wardLabel}</small>
-        </div>
-        <span class="status-pill ${status}">${statusLabel}</span>
-    </article>`;
+function createComplaintRow(complaint) {
+
+    const citizen = escapeHTML(
+        complaint.citizenName ||
+        complaint.name ||
+        "नागरिक"
+    );
+
+    const description = escapeHTML(
+        complaint.complaintText ||
+        complaint.description ||
+        "शिकायत का विवरण उपलब्ध नहीं है।"
+    );
+
+    const publicId = escapeHTML(
+        complaint.publicComplaintId ||
+        complaint.complaintCode ||
+        complaint.id ||
+        ""
+    );
+
+    const status = normalizeStatus(complaint.status);
+
+    const statusLabel =
+        status === "solved"
+            ? "समाधान हुआ"
+            : status === "pending"
+                ? "प्रक्रिया में"
+                : "नई";
+
+    const date = escapeHTML(
+        formatDate(complaint.createdAt || complaint.createdOn)
+    );
+
+    const wardLabel = complaint.wardNumber
+        ? ` • Ward ${escapeHTML(complaint.wardNumber)}`
+        : "";
+
+    return `
+        <article class="complaint-row">
+
+            <div class="complaint-main">
+
+                <strong class="complaint-name">
+                    ${citizen}
+                </strong>
+
+                <span class="complaint-text">
+                    ${description}
+                </span>
+
+                <small class="complaint-meta">
+                    ${publicId} • ${date}${wardLabel}
+                </small>
+
+            </div>
+
+            <span class="status-pill ${status}">
+                ${statusLabel}
+            </span>
+
+        </article>
+    `;
 }
 
 function renderRecentComplaints(complaints) {
+
     if (!elements.recentComplaints) return;
+
     if (!complaints.length) {
-        elements.recentComplaints.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><strong>अभी कोई शिकायत नहीं है</strong><span>नई नागरिक शिकायतें यहाँ दिखाई देंगी।</span></div>`;
+
+        elements.recentComplaints.innerHTML = `
+            <div class="empty-state">
+
+                <div class="empty-icon">📭</div>
+
+                <strong>
+                    अभी कोई शिकायत नहीं है
+                </strong>
+
+                <span>
+                    नई नागरिक शिकायतें यहाँ दिखाई देंगी।
+                </span>
+
+            </div>
+        `;
+
         return;
     }
 
     const latest = [...complaints]
-        .sort((a, b) => toMillis(b.createdAt || b.createdOn) - toMillis(a.createdAt || a.createdOn))
+        .sort(
+            (a, b) =>
+                toMillis(b.createdAt || b.createdOn) -
+                toMillis(a.createdAt || a.createdOn)
+        )
         .slice(0, 5);
-    elements.recentComplaints.innerHTML = latest.map(createComplaintRow).join("");
+
+    elements.recentComplaints.innerHTML =
+        latest.map(createComplaintRow).join("");
 }
 
+// =========================================================
+// LOAD PARSHAD + WARD
+// =========================================================
+
 async function loadParshadAndWard(uid) {
-    // V2 top-level collection structure. This is intentionally separate
-    // from V1's parshd/parshads/data and parshd/wards/data paths.
-    const parshadSnapshot = await getDoc(doc(db, COLLECTIONS.parshads, uid));
+
+    const parshadSnapshot = await getDoc(
+        doc(db, COLLECTIONS.parshads, uid)
+    );
+
     if (!parshadSnapshot.exists()) {
-        throw new Error("इस login के लिए V2 Parshad profile नहीं मिली।");
+        throw new Error(
+            "इस login के लिए V2 Parshad profile नहीं मिली।"
+        );
     }
 
-    currentParshad = { id: parshadSnapshot.id, ...parshadSnapshot.data() };
+    currentParshad = {
+        id: parshadSnapshot.id,
+        ...parshadSnapshot.data()
+    };
 
-    const wardId = String(currentParshad.primaryWardId || currentParshad.wardId || "").trim();
+    const wardId = String(
+        currentParshad.primaryWardId ||
+        currentParshad.wardId ||
+        ""
+    ).trim();
+
     if (!wardId) {
         currentWard = null;
         return;
     }
 
-    const wardSnapshot = await getDoc(doc(db, COLLECTIONS.wards, wardId));
-    currentWard = wardSnapshot.exists() ? { id: wardSnapshot.id, ...wardSnapshot.data() } : null;
+    const wardSnapshot = await getDoc(
+        doc(db, COLLECTIONS.wards, wardId)
+    );
+
+    currentWard = wardSnapshot.exists()
+        ? {
+            id: wardSnapshot.id,
+            ...wardSnapshot.data()
+        }
+        : null;
 }
 
+// =========================================================
+// LOAD COMPLAINTS
+// =========================================================
+
 async function loadMyComplaints(uid) {
-    // Firestore Rules must enforce the same ownership restriction.
-    // Client-side filtering is not a substitute for database security.
+
     const complaintsQuery = query(
         collection(db, COLLECTIONS.complaints),
         where("parshadId", "==", uid),
         limit(200)
     );
+
     const snapshot = await getDocs(complaintsQuery);
-    return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+
+    return snapshot.docs.map((item) => ({
+        id: item.id,
+        ...item.data()
+    }));
 }
 
-function setupNavigation() {
-    const go = (path) => { window.location.href = path; };
+// =========================================================
+// NAVIGATION
+// =========================================================
 
-    $("complaintsButton")?.addEventListener("click", () => go("complaints.html"));
-    $("viewAllComplaintsButton")?.addEventListener("click", () => go("complaints.html"));
-    $("profileActionButton")?.addEventListener("click", () => go("profile.html"));
-    $("editProfileButton")?.addEventListener("click", () => go("profile.html"));
-    $("qrButton")?.addEventListener("click", () => go("profile.html#wardQR"));
-    $("settingsButton")?.addEventListener("click", () => go("profile.html#complaintSettings"));
+function setupNavigation() {
+
+    const go = (path) => {
+        window.location.href = path;
+    };
+
+    $("complaintsButton")?.addEventListener(
+        "click",
+        () => go("complaints.html")
+    );
+
+    $("viewAllComplaintsButton")?.addEventListener(
+        "click",
+        () => go("complaints.html")
+    );
+
+    $("profileActionButton")?.addEventListener(
+        "click",
+        () => go("profile.html")
+    );
+
+    $("editProfileButton")?.addEventListener(
+        "click",
+        () => go("profile.html")
+    );
+
+    $("qrButton")?.addEventListener(
+        "click",
+        () => go("profile.html#wardQR")
+    );
+
+    $("settingsButton")?.addEventListener(
+        "click",
+        () => go("profile.html#complaintSettings")
+    );
 
     $("viewPortalButton")?.addEventListener("click", () => {
-        const wardId = currentWard?.id || currentParshad?.primaryWardId || currentParshad?.wardId;
+
+        const wardId =
+            currentWard?.id ||
+            currentParshad?.primaryWardId ||
+            currentParshad?.wardId;
+
         if (!wardId) {
-            showNotice("आपके account में अभी Ward assign नहीं है। Ward assignment के बाद Citizen Portal खुलेगा।");
+
+            showNotice(
+                "आपके account में अभी Ward assign नहीं है। Ward assignment के बाद Citizen Portal खुलेगा।"
+            );
+
             return;
         }
-        const url = new URL(`../index.html?ward=${encodeURIComponent(wardId)}`, window.location.href);
-        window.open(url.href, "_blank", "noopener,noreferrer");
+
+        const url = new URL(
+            `../index.html?ward=${encodeURIComponent(wardId)}`,
+            window.location.href
+        );
+
+        window.open(
+            url.href,
+            "_blank",
+            "noopener,noreferrer"
+        );
     });
 
     document.querySelectorAll(".stat-card").forEach((card) => {
+
         card.addEventListener("click", () => {
+
             const status = card.dataset.status;
-            window.location.href = `complaints.html?status=${encodeURIComponent(status)}`;
+
+            window.location.href =
+                `complaints.html?status=${encodeURIComponent(status)}`;
         });
     });
 
     $("logoutButton")?.addEventListener("click", async () => {
-        // Login/logout wiring is deliberately deferred to the final auth phase.
-        showNotice("Logout सुविधा authentication phase में connect की जाएगी। अभी कोई session change नहीं किया गया।");
+
+        showNotice(
+            "Logout सुविधा authentication phase में connect की जाएगी। अभी कोई session change नहीं किया गया।"
+        );
+
     });
 }
 
+// =========================================================
+// INITIALIZE DASHBOARD
+// =========================================================
+
 async function initializeDashboard() {
+
     showLoading();
     hideNotice();
+
     try {
+
         currentUser = auth.currentUser;
+
         if (!currentUser) {
-            setText(elements.profileName, "Parshad Login आवश्यक");
-            setText(elements.profileMeta, "Dashboard का live data देखने के लिए V2 authentication जोड़ना बाकी है।");
-            setText(elements.profileStatus, "Authentication pending");
+
+            setText(
+                elements.profileName,
+                "Parshad Login आवश्यक"
+            );
+
+            setText(
+                elements.profileMeta,
+                "Dashboard का live data देखने के लिए V2 authentication जोड़ना बाकी है।"
+            );
+
+            setText(
+                elements.profileStatus,
+                "Authentication pending"
+            );
+
             updateStatistics([]);
             renderRecentComplaints([]);
-            showNotice("यह V2 Dashboard UI तैयार है। Login/Registration को तय योजना के अनुसार सबसे आखिरी चरण में जोड़ा जाएगा; इसलिए अभी account data load नहीं किया गया।");
+
+            showNotice(
+                "यह V2 Dashboard UI तैयार है। Login/Registration को तय योजना के अनुसार सबसे आखिरी चरण में जोड़ा जाएगा; इसलिए अभी account data load नहीं किया गया।"
+            );
+
             return;
         }
 
         await loadParshadAndWard(currentUser.uid);
+
         renderProfile();
-        myComplaints = await loadMyComplaints(currentUser.uid);
+
+        myComplaints = await loadMyComplaints(
+            currentUser.uid
+        );
+
         updateStatistics(myComplaints);
+
         renderRecentComplaints(myComplaints);
+
     } catch (error) {
-        console.error("Parshd V2 dashboard error:", error);
-        setText(elements.profileName, "Dashboard data load नहीं हुआ");
-        setText(elements.profileMeta, error?.message || "कृपया बाद में दोबारा प्रयास करें।");
-        setText(elements.profileStatus, "Data unavailable");
+
+        console.error(
+            "Parshd V2 dashboard error:",
+            error
+        );
+
+        setText(
+            elements.profileName,
+            "Dashboard data load नहीं हुआ"
+        );
+
+        setText(
+            elements.profileMeta,
+            error?.message || "कृपया बाद में दोबारा प्रयास करें।"
+        );
+
+        setText(
+            elements.profileStatus,
+            "Data unavailable"
+        );
+
         updateStatistics([]);
         renderRecentComplaints([]);
-        showNotice("Dashboard data load नहीं हो सका। Firebase configuration, document structure और Firestore Rules verify करें।");
+
+        showNotice(
+            "Dashboard data load नहीं हो सका। Firebase configuration, document structure और Firestore Rules verify करें।"
+        );
+
     } finally {
+
         hideLoading();
+
     }
 }
+
+// =========================================================
+// START
+// =========================================================
 
 setupNavigation();
 initializeDashboard();
