@@ -4,20 +4,141 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // TEMPORARY CONNECTION TEST ONLY
+    // ================================================
+    // COMMON HELPERS
+    // ================================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isParshad(uid) {
+      return signedIn()
+        && request.auth.uid == uid;
+    }
+
+    function complaintExists(complaintId) {
+      return firestore.exists(
+        /databases/(default)/documents/complaints/$(complaintId)
+      );
+    }
+
+    function complaintData(complaintId) {
+      return firestore.get(
+        /databases/(default)/documents/complaints/$(complaintId)
+      ).data;
+    }
+
+    function validImage() {
+      return request.resource.contentType
+        in [
+          'image/jpeg',
+          'image/png',
+          'image/webp'
+        ];
+    }
+
+    function validVideo() {
+      return request.resource.contentType
+        in [
+          'video/mp4',
+          'video/webm',
+          'video/quicktime'
+        ];
+    }
+
+    // ================================================
+    // PARSHAD PROFILE IMAGES
+    // Path:
+    // parshads/{uid}/profile/{filename}
+    // ================================================
+
+    match /parshads/{uid}/profile/{fileName} {
+
+      allow create: if isParshad(uid)
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && validImage();
+
+      allow read: if isParshad(uid);
+
+      allow update: if isParshad(uid)
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && validImage();
+
+      allow delete: if isParshad(uid);
+    }
+
+    // ================================================
+    // CITIZEN COMPLAINT PHOTOS
+    // Path:
+    // complaints/{wardId}/{complaintId}/image-{index}.{ext}
+    // ================================================
+
+    match /complaints/{wardId}/{complaintId}/{fileName} {
+
+      function validComplaint() {
+        return complaintExists(complaintId)
+          && complaintData(complaintId).wardId == wardId
+          && complaintData(complaintId).complaintId == complaintId;
+      }
+
+      function validImageUpload() {
+        return fileName.matches('image-[12]\\..+')
+          && validImage()
+          && request.resource.size > 0
+          && request.resource.size <= 15 * 1024 * 1024;
+      }
+
+      function validVideoUpload() {
+        return fileName.matches('video-1\\..+')
+          && validVideo()
+          && request.resource.size > 0
+          && request.resource.size <= 25 * 1024 * 1024;
+      }
+
+      // Citizen uploads after creating the complaint document.
+      // Parshad must not be required to be logged in for this.
+      allow create: if validComplaint()
+        && complaintData(complaintId).mediaUploadStatus == 'pending'
+        && (
+          validImageUpload()
+          || validVideoUpload()
+        )
+        && request.resource.metadata.wardId == wardId
+        && request.resource.metadata.complaintId == complaintId;
+
+      // Existing complaint media can be read by its assigned Parshad.
+      // Citizen access is through the generated download URL.
+      allow read: if validComplaint()
+        && signedIn()
+        && complaintData(complaintId).parshadId
+          == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    // ================================================
+    // CONNECTION TEST FILES
+    // Temporary test path
+    // ================================================
+
     match /connection-tests/{uid}/{fileName} {
-      allow create: if request.auth != null
-        && request.auth.uid == uid
+
+      allow create: if isParshad(uid)
         && request.resource.size <= 1024
         && request.resource.contentType == 'text/plain';
 
-      allow read, delete: if request.auth != null
-        && request.auth.uid == uid;
+      allow read, delete: if isParshad(uid);
 
       allow update: if false;
     }
 
-    // All other storage paths remain blocked
+    // ================================================
+    // DENY EVERYTHING ELSE
+    // ================================================
+
     match /{allPaths=**} {
       allow read, write: if false;
     }
