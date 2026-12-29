@@ -511,11 +511,11 @@ function setupNavigation() {
         () => go("profile.html")
     );
 
-    $("qrButton")?.addEventListener(
-        "click",
-        () => go("profile.html#wardQR")
-    );
-
+ $("qrButton")?.addEventListener(
+    "click",
+    () => go("qr.html")
+);
+    
     $("settingsButton")?.addEventListener(
         "click",
         () => go("profile.html#complaintSettings")
