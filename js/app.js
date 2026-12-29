@@ -17,7 +17,6 @@ const DEFAULT_PROFILE = {
   areaName: "",
   profilePhoto: "assets/images/default-profile.png",
   partyLogo: "assets/images/default-logo.png",
-  whatsapp: "",
   about: "",
   complaintEnabled: true
 };
@@ -92,25 +91,6 @@ function setImage(id, value, fallback) {
 }
 
 // ---------------------------------------------------------
-// WHATSAPP NUMBER VALIDATION
-// ---------------------------------------------------------
-
-function normalizeWhatsApp(value) {
-  let digits = String(value || "")
-    .replace(/\D/g, "");
-
-  if (digits.length === 10) {
-    digits = `91${digits}`;
-  }
-
-  if (digits.length === 11 && digits.startsWith("0")) {
-    digits = `91${digits.slice(1)}`;
-  }
-
-  return /^91[6-9]\d{9}$/.test(digits)
-    ? digits
-    : "";
-}
 
 // ---------------------------------------------------------
 // LOAD WARD FROM FIRESTORE
@@ -278,19 +258,6 @@ function renderPortal() {
     breadcrumb
   );
 
-  // WhatsApp contact
-
-  const wa = normalizeWhatsApp(
-    p.whatsapp || p.phone
-  );
-
-  const waButton =
-    document.getElementById("whatsappButton");
-
-  if (wa && waButton) {
-    waButton.href = `https://wa.me/${wa}`;
-    show("contactSection");
-  }
 
   // Complaint availability
 
@@ -322,7 +289,7 @@ function goToComplaint() {
   }
 
   location.href =
-    `complaint.html?wardId=${encodeURIComponent(State.wardId)}`;
+    `complain.html?wardId=${encodeURIComponent(State.wardId)}`;
 }
 
 function goToTracking(solved = false) {
