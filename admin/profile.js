@@ -216,7 +216,7 @@ async function saveProfile() {
     if (wardId && wardData) {
       // Public ward document stores display/profile fields; stable ward identity and assignment are not editable here.
       batch.set(doc(db, "wards", wardId), {
-        parshadName: validated.name,
+        Name: validated.name,
         designation: profileUpdate.designation,
         areaName: profileUpdate.areaName,
         organizationName: profileUpdate.organizationName,
