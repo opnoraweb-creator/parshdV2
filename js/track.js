@@ -3,6 +3,8 @@ import { db } from "./firebase-config.js";
 
 import {
   collection,
+  doc,
+  getDoc,
   getDocs,
   query,
   where,
@@ -10,7 +12,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 // =====================================================
-// PARSHD V2 — CITIZEN COMPLAINT TRACKING
+// PARSHD V2 — SECURE PUBLIC COMPLAINT TRACKING
+// Collection: publicComplaintTracking/{complaintId}
+// Private complaints collection is never read here.
 // =====================================================
 
 const State = {
@@ -42,7 +46,6 @@ function getURLParameters() {
 
 function showNotice(message, type = "error") {
   const notice = $("trackNotice");
-
   if (!notice) return;
 
   notice.textContent = message;
@@ -74,7 +77,6 @@ function setLoading(value) {
   State.loading = value;
 
   const button = $("trackButton");
-
   if (!button) return;
 
   button.disabled = value;
@@ -113,9 +115,7 @@ function formatDate(value) {
     date = new Date(value);
   }
 
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
+  if (Number.isNaN(date.getTime())) return "—";
 
   return date.toLocaleString("hi-IN", {
     day: "2-digit",
@@ -140,22 +140,18 @@ function getStatusDetails(status) {
       label: "नई शिकायत",
       className: "status-new"
     },
-
     pending: {
       label: "प्रक्रिया में",
       className: "status-pending"
     },
-
     in_progress: {
       label: "प्रक्रिया में",
       className: "status-pending"
     },
-
     solved: {
       label: "समाधान हो गया",
       className: "status-solved"
     },
-
     resolved: {
       label: "समाधान हो गया",
       className: "status-solved"
@@ -169,21 +165,22 @@ function getStatusDetails(status) {
 }
 
 // =====================================================
-// RENDER RESULT
+// RENDER PUBLIC RESULT
 // =====================================================
 
 function renderResult(data) {
-  $("trackResult").style.display = "block";
+  const resultBox = $("trackResult");
+  if (!resultBox) return;
+
+  resultBox.style.display = "block";
 
   setText("resultComplaintId", data.publicComplaintId);
   setText("resultWard", data.wardNumber);
-  setText("resultName", data.citizenName);
-  setText("resultComplaint", data.complaintText);
-
+  setText("resultName", "निजता के लिए छिपाया गया");
+  setText("resultComplaint", "शिकायत का विवरण सुरक्षित रखा गया है।");
   setText("resultDate", formatDate(data.createdAt));
 
   const status = getStatusDetails(data.status);
-
   const statusElement = $("resultStatus");
 
   if (statusElement) {
@@ -194,57 +191,56 @@ function renderResult(data) {
 
   const solvedDateRow = $("solvedDateRow");
 
-  if (
-    data.solvedAt &&
-    solvedDateRow
-  ) {
+  if (data.solvedAt && solvedDateRow) {
     solvedDateRow.style.display = "flex";
-
-    setText(
-      "resultSolvedDate",
-      formatDate(data.solvedAt)
-    );
+    setText("resultSolvedDate", formatDate(data.solvedAt));
   } else if (solvedDateRow) {
     solvedDateRow.style.display = "none";
   }
 }
 
 // =====================================================
-// FIND COMPLAINT
+// FIND PUBLIC TRACKING RECORD
 // =====================================================
 
 async function findComplaint(inputId) {
-  const complaintId = inputId.trim();
+  const complaintId = String(inputId || "").trim();
 
   if (!complaintId) {
     throw new Error("कृपया Complaint ID दर्ज करें।");
   }
 
-  // Search by publicComplaintId.
-  // When a URL contains the Firestore complaint ID,
-  // also support direct document lookup.
+  if (complaintId.length > 100) {
+    throw new Error("Complaint ID सही नहीं है।");
+  }
+
+  const trackingCollection = collection(
+    db,
+    "publicComplaintTracking"
+  );
 
   let result = null;
 
-  if (
-    State.wardId &&
-    complaintId.length < 150
-  ) {
-    const { doc, getDoc } =
-      await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js");
+  // Direct lookup when opened from complaint submission success.
+  // Document ID is the original Firestore complaint ID.
+  if (/^[a-zA-Z0-9_-]{1,100}$/.test(complaintId)) {
+    const directRef = doc(
+      db,
+      "publicComplaintTracking",
+      complaintId
+    );
 
-    const directRef = doc(db, "complaints", complaintId);
     const directSnap = await getDoc(directRef);
 
     if (directSnap.exists()) {
-      const directData = directSnap.data();
-
-      if (directData.wardId === State.wardId) {
-        result = directData;
-      }
+      result = {
+        id: directSnap.id,
+        ...directSnap.data()
+      };
     }
   }
 
+  // Search using public complaint ID.
   if (!result) {
     const constraints = [
       where("publicComplaintId", "==", complaintId),
@@ -257,15 +253,20 @@ async function findComplaint(inputId) {
       );
     }
 
-    const complaintsQuery = query(
-      collection(db, "complaints"),
+    const trackingQuery = query(
+      trackingCollection,
       ...constraints
     );
 
-    const snapshot = await getDocs(complaintsQuery);
+    const snapshot = await getDocs(trackingQuery);
 
     if (!snapshot.empty) {
-      result = snapshot.docs[0].data();
+      const item = snapshot.docs[0];
+
+      result = {
+        id: item.id,
+        ...item.data()
+      };
     }
   }
 
@@ -273,6 +274,14 @@ async function findComplaint(inputId) {
     throw new Error(
       "इस Complaint ID से कोई शिकायत नहीं मिली। कृपया ID जाँचें।"
     );
+  }
+
+  // If Ward is provided in URL, verify the tracking record belongs to it.
+  if (
+    State.wardId &&
+    result.wardId !== State.wardId
+  ) {
+    throw new Error("यह Complaint इस Ward से संबंधित नहीं है।");
   }
 
   return result;
@@ -289,7 +298,8 @@ async function handleTrack(event) {
 
   clearNotice();
 
-  $("trackResult").style.display = "none";
+  const resultBox = $("trackResult");
+  if (resultBox) resultBox.style.display = "none";
 
   const input = $("complaintId");
   const complaintId = input?.value.trim() || "";
@@ -310,7 +320,8 @@ async function handleTrack(event) {
     console.error("Tracking error:", error);
 
     showNotice(
-      error.message || "शिकायत की जानकारी प्राप्त नहीं हो सकी।"
+      error.message ||
+      "शिकायत की जानकारी प्राप्त नहीं हो सकी।"
     );
 
   } finally {
@@ -345,10 +356,9 @@ function initialize() {
   if (input && params.complaintId) {
     input.value = params.complaintId;
 
-    // Automatically track when opened from complaint success page.
-    handleTrack(new Event("submit", {
-      cancelable: true
-    }));
+    handleTrack({
+      preventDefault() {}
+    });
   }
 }
 
