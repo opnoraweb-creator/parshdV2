@@ -15,6 +15,10 @@ import {
   getStorage
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
+import {
+  getFunctions
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
+
 // =====================================================
 // PARSHD V2 — FIREBASE CONFIGURATION
 // Project: parshdv2
@@ -42,6 +46,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
+const functions = getFunctions(app, "asia-south1");
 
 // =====================================================
 // AUTH PERSISTENCE
@@ -64,5 +69,6 @@ export {
   auth,
   db,
   storage,
+  functions,
   authPersistenceReady
 };
