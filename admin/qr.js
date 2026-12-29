@@ -1,5 +1,12 @@
+import {
+  auth,
+  db,
+  authPersistenceReady
+} from "../js/firebase-config.js";
 
-import { auth, db } from "../js/firebase-config.js";
+import {
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
   doc,
@@ -19,6 +26,28 @@ const State = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+// =====================================================
+// AUTH SESSION
+// =====================================================
+
+function waitForAuthUser() {
+  return new Promise((resolve, reject) => {
+    let unsubscribe = null;
+
+    unsubscribe = onAuthStateChanged(
+      auth,
+      (user) => {
+        unsubscribe?.();
+        resolve(user);
+      },
+      (error) => {
+        unsubscribe?.();
+        reject(error);
+      }
+    );
+  });
+}
 
 // =====================================================
 // NOTICE
@@ -218,14 +247,12 @@ function createPortalURL(wardId) {
 function renderPoster(ward) {
   const parshad = State.parshad || {};
 
-  // Parshad name
   const name =
     parshad.name ||
     parshad.fullName ||
     ward.name ||
     "Parshad";
 
-  // Organization
   const organization =
     parshad.organizationName ||
     ward.organizationName ||
@@ -233,7 +260,6 @@ function renderPoster(ward) {
     parshad.localBodyName ||
     "Ward Organization";
 
-  // Image URLs — new V2 fields first
   const logo =
     parshad.partyLogoUrl ||
     ward.partyLogoUrl ||
@@ -316,7 +342,7 @@ function resetQR() {
   $("openPortal").disabled = true;
 
   $("citizenLink").textContent =
-    "Citizen Portal Link यहाँ दिखाई देगा。";
+    "Citizen Portal Link यहाँ दिखाई देगा।";
 }
 
 // =====================================================
@@ -409,7 +435,6 @@ function generateQR(ward) {
 
 // =====================================================
 // DOWNLOAD COMPLETE POSTER
-// Requires html2canvas library in qr.html
 // =====================================================
 
 async function downloadQR() {
@@ -432,7 +457,6 @@ async function downloadQR() {
   try {
     const poster = $("poster");
 
-    // Wait for poster images
     const images = Array.from(poster.querySelectorAll("img"));
 
     await Promise.all(
@@ -552,6 +576,16 @@ async function initialize() {
   );
 
   try {
+    await authPersistenceReady;
+
+    const user = await waitForAuthUser();
+
+    if (!user) {
+      throw new Error(
+        "Login Session नहीं मिली। कृपया दोबारा Login करें।"
+      );
+    }
+
     await loadParshad();
     await loadAssignedWards();
 
