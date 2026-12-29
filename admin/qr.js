@@ -7,7 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 // =====================================================
-// PARSHD V2 — WARD QR GENERATOR
+// PARSHD V2 — WARD QR + POSTER
 // =====================================================
 
 const State = {
@@ -26,7 +26,6 @@ const $ = (id) => document.getElementById(id);
 
 function showNotice(message, type = "error") {
   const element = $("qrNotice");
-
   if (!element) return;
 
   element.textContent = message;
@@ -51,7 +50,7 @@ function clearNotice() {
 }
 
 // =====================================================
-// SAFE TEXT
+// SAFE TEXT AND IMAGE
 // =====================================================
 
 function setText(id, value) {
@@ -63,6 +62,18 @@ function setText(id, value) {
         ? "—"
         : String(value);
   }
+}
+
+function setPosterImage(id, source, fallback) {
+  const element = $(id);
+  if (!element) return;
+
+  element.onerror = () => {
+    element.onerror = null;
+    element.src = fallback;
+  };
+
+  element.src = source || fallback;
 }
 
 // =====================================================
@@ -99,7 +110,6 @@ async function loadParshad() {
 
 async function loadAssignedWards() {
   const parshad = State.parshad;
-
   const wardIds = new Set();
 
   if (parshad.primaryWardId) {
@@ -117,9 +127,7 @@ async function loadAssignedWards() {
   }
 
   if (wardIds.size === 0) {
-    throw new Error(
-      "आपके Account में अभी कोई Ward Assign नहीं है।"
-    );
+    throw new Error("आपके Account में अभी कोई Ward Assign नहीं है।");
   }
 
   const wards = [];
@@ -135,7 +143,6 @@ async function loadAssignedWards() {
       ...wardSnap.data()
     };
 
-    // Only display wards assigned to the logged-in Parshad.
     if (String(ward.parshadId || "") !== State.parshad.id) {
       continue;
     }
@@ -150,38 +157,29 @@ async function loadAssignedWards() {
   }
 
   State.wards = wards;
-
   renderWardOptions();
 }
 
 // =====================================================
-// RENDER WARD DROPDOWN
+// WARD DROPDOWN
 // =====================================================
 
 function renderWardOptions() {
   const select = $("wardSelect");
-
   if (!select) return;
 
   select.replaceChildren();
 
   const defaultOption = document.createElement("option");
-
   defaultOption.value = "";
   defaultOption.textContent = "Ward चुनें";
-
   select.appendChild(defaultOption);
 
   State.wards.forEach((ward) => {
     const option = document.createElement("option");
-
     option.value = ward.id;
 
-    const number =
-      ward.wardNumber ||
-      ward.number ||
-      "—";
-
+    const number = ward.wardNumber || ward.number || "—";
     const name = ward.wardName || ward.name || "";
 
     option.textContent =
@@ -208,10 +206,89 @@ function createPortalURL(wardId) {
 
   portal.search = "";
   portal.hash = "";
-
   portal.searchParams.set("wardId", wardId);
 
   return portal.toString();
+}
+
+// =====================================================
+// RENDER POSTER DETAILS
+// =====================================================
+
+function renderPoster(ward) {
+  const parshad = State.parshad || {};
+
+  // Parshad name
+  const name =
+    parshad.name ||
+    parshad.fullName ||
+    ward.name ||
+    "Parshad";
+
+  // Organization
+  const organization =
+    parshad.organizationName ||
+    ward.organizationName ||
+    ward.localBodyName ||
+    parshad.localBodyName ||
+    "Ward Organization";
+
+  // Image URLs — new V2 fields first
+  const logo =
+    parshad.partyLogoUrl ||
+    ward.partyLogoUrl ||
+    parshad.partyLogo ||
+    ward.partyLogo ||
+    parshad.organizationLogo ||
+    "";
+
+  const photo =
+    parshad.profilePhotoUrl ||
+    ward.profilePhotoUrl ||
+    parshad.profilePhoto ||
+    ward.profilePhoto ||
+    parshad.photoURL ||
+    "";
+
+  setPosterImage(
+    "posterLogo",
+    logo,
+    "../assets/images/default-logo.png"
+  );
+
+  setPosterImage(
+    "posterProfilePhoto",
+    photo,
+    "../assets/images/default-profile.png"
+  );
+
+  setText("posterOrganizationName", organization);
+
+  const wardNumber =
+    ward.wardNumber ||
+    ward.number ||
+    "—";
+
+  const wardTitle = `WARD ${wardNumber} COMPLAINT PORTAL`;
+
+  setText("posterWardTitle", wardTitle);
+  setText("posterParshadName", name);
+
+  const footerParts = [
+    ward.wardName,
+    ward.localBodyName || parshad.localBodyName,
+    ward.subdivisionName || parshad.subdivisionName,
+    ward.districtName || parshad.districtName,
+    ward.stateName || parshad.stateName,
+    parshad.mobile || parshad.phone
+  ].filter(Boolean);
+
+  setText(
+    "posterFooter",
+    footerParts.length
+      ? footerParts.join(" • ")
+      : "Ward Representative"
+  );
 }
 
 // =====================================================
@@ -225,7 +302,6 @@ function resetQR() {
     container.replaceChildren();
 
     const placeholder = document.createElement("span");
-
     placeholder.className = "qr-placeholder";
     placeholder.textContent = "Ward चुनें।";
 
@@ -240,7 +316,7 @@ function resetQR() {
   $("openPortal").disabled = true;
 
   $("citizenLink").textContent =
-    "Citizen Portal Link यहाँ दिखाई देगा।";
+    "Citizen Portal Link यहाँ दिखाई देगा。";
 }
 
 // =====================================================
@@ -260,7 +336,6 @@ function selectWard(wardId) {
     $("wardDetails").style.display = "none";
 
     resetQR();
-
     return;
   }
 
@@ -278,25 +353,14 @@ function selectWard(wardId) {
     ward.wardName || ward.name || "—"
   );
 
-  setText(
-    "localBody",
-    ward.localBodyName
-  );
-
-  setText(
-    "districtName",
-    ward.districtName
-  );
-
-  setText(
-    "stateName",
-    ward.stateName
-  );
-
+  setText("localBody", ward.localBodyName);
+  setText("districtName", ward.districtName);
+  setText("stateName", ward.stateName);
   setText("uniqueWardId", ward.id);
 
   $("wardDetails").style.display = "block";
 
+  renderPoster(ward);
   generateQR(ward);
 }
 
@@ -313,14 +377,12 @@ function generateQR(ward) {
     showNotice(
       "QR Code Library लोड नहीं हुई। Internet Connection जाँचें।"
     );
-
     return;
   }
 
   container.replaceChildren();
 
   const portalURL = createPortalURL(ward.id);
-
   State.portalURL = portalURL;
 
   try {
@@ -341,70 +403,89 @@ function generateQR(ward) {
 
   } catch (error) {
     console.error("QR generation error:", error);
-
     showNotice("QR Code नहीं बन सका।");
   }
 }
 
 // =====================================================
-// GET QR IMAGE
+// DOWNLOAD COMPLETE POSTER
+// Requires html2canvas library in qr.html
 // =====================================================
 
-function getQRImage() {
-  const container = $("qrCode");
-
-  const canvas = container?.querySelector("canvas");
-
-  if (canvas) {
-    return canvas.toDataURL("image/png");
-  }
-
-  const image = container?.querySelector("img");
-
-  if (image) {
-    return image.src;
-  }
-
-  return null;
-}
-
-// =====================================================
-// DOWNLOAD QR
-// =====================================================
-
-function downloadQR() {
+async function downloadQR() {
   if (!State.selectedWard || !State.portalURL) {
     showNotice("पहले Ward चुनें।");
     return;
   }
 
-  const imageURL = getQRImage();
-
-  if (!imageURL) {
-    showNotice("QR Image तैयार नहीं है।");
+  if (typeof window.html2canvas !== "function") {
+    showNotice(
+      "Poster Download Library लोड नहीं हुई।"
+    );
     return;
   }
 
-  const wardNumber =
-    State.selectedWard.wardNumber ||
-    State.selectedWard.number ||
-    "ward";
+  const button = $("downloadQR");
+  button.disabled = true;
+  button.textContent = "Poster तैयार हो रहा है...";
 
-  const link = document.createElement("a");
+  try {
+    const poster = $("poster");
 
-  link.href = imageURL;
+    // Wait for poster images
+    const images = Array.from(poster.querySelectorAll("img"));
 
-  link.download =
-    `Parshd-Ward-${wardNumber}-QR.png`;
+    await Promise.all(
+      images.map((img) => {
+        if (img.complete) return Promise.resolve();
 
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
+        return new Promise((resolve) => {
+          img.onload = resolve;
+          img.onerror = resolve;
+        });
+      })
+    );
 
-  showNotice(
-    "QR Code डाउनलोड हो गया।",
-    "success"
-  );
+    const canvas = await window.html2canvas(poster, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true,
+      allowTaint: false,
+      logging: false
+    });
+
+    const imageURL = canvas.toDataURL("image/png");
+
+    const wardNumber =
+      State.selectedWard.wardNumber ||
+      State.selectedWard.number ||
+      "ward";
+
+    const link = document.createElement("a");
+
+    link.href = imageURL;
+    link.download = `Parshd-Ward-${wardNumber}-Poster.png`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    showNotice(
+      "पूरा Ward Poster डाउनलोड हो गया।",
+      "success"
+    );
+
+  } catch (error) {
+    console.error("Poster download error:", error);
+
+    showNotice(
+      "Poster डाउनलोड नहीं हुआ। कृपया दोबारा प्रयास करें।"
+    );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "पूरा Poster Download करें";
+  }
 }
 
 // =====================================================
@@ -415,9 +496,7 @@ async function copyLink() {
   if (!State.portalURL) return;
 
   try {
-    await navigator.clipboard.writeText(
-      State.portalURL
-    );
+    await navigator.clipboard.writeText(State.portalURL);
 
     showNotice(
       "Citizen Portal Link कॉपी हो गया।",
@@ -498,9 +577,7 @@ async function initialize() {
 
 window.ParshdQR = {
   reload: initialize,
-
   getSelectedWard: () => State.selectedWard,
-
   getPortalURL: () => State.portalURL
 };
 
