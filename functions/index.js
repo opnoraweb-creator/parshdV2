@@ -282,7 +282,7 @@ exports.registerCitizenComplaint = onCall(
 // RELEASE DUPLICATE LOCK WHEN COMPLAINT IS SOLVED
 // =====================================================
 
-exports.releaseSolvedComplaintLock = onDocumentUpdated(
+exports.triggerSolvedComplaintLockReleaseV2 = onDocumentUpdated(
   {
     document: "complaints/{complaintId}",
     region: REGION
@@ -328,7 +328,7 @@ exports.releaseSolvedComplaintLock = onDocumentUpdated(
 // PUBLIC TRACKING — CREATE
 // =====================================================
 
-exports.createPublicComplaintTracking = onDocumentCreated(
+exports.triggerComplaintTrackingCreatedV2 = onDocumentCreated(
   {
     document: "complaints/{complaintId}",
     region: REGION
@@ -353,7 +353,7 @@ exports.createPublicComplaintTracking = onDocumentCreated(
 // PUBLIC TRACKING — UPDATE
 // =====================================================
 
-exports.updatePublicComplaintTracking = onDocumentUpdated(
+exports.triggerComplaintTrackingUpdatedV2 = onDocumentUpdated(
   {
     document: "complaints/{complaintId}",
     region: REGION
