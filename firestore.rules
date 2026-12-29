@@ -92,10 +92,10 @@ service cloud.firestore {
 
     match /wards/{wardId} {
 
-     allow get: if
-  !wardExists(wardId)
-  || resource.data.active == true
-  || ownsWard(wardId);
+      allow get: if
+        !wardExists(wardId)
+        || resource.data.active == true
+        || ownsWard(wardId);
 
       allow list: if false;
 
@@ -140,49 +140,16 @@ service cloud.firestore {
 
     match /complaints/{complaintId} {
 
-      // Parshad can only read complaints assigned to their UID.
+      // Parshad can only read assigned complaints.
       allow get, list: if signedIn()
         && resource.data.parshadId == request.auth.uid;
 
-      // Citizen complaint creation.
-      allow create: if
-        request.resource.data.complaintId == complaintId
-        && validString(
-          request.resource.data.publicComplaintId,
-          80
-        )
-        && request.resource.data.wardId is string
-        && request.resource.data.parshadId is string
-        && validComplaintWard(
-          request.resource.data.wardId,
-          request.resource.data.parshadId
-        )
-        && validString(
-          request.resource.data.citizenName,
-          80
-        )
-        && request.resource.data.citizenName.size() >= 2
-        && request.resource.data.citizenPhone is string
-        && request.resource.data.citizenPhone.matches('^[6-9][0-9]{9}$')
-        && validString(
-          request.resource.data.address,
-          500
-        )
-        && validString(
-          request.resource.data.complaintText,
-          3000
-        )
-        && request.resource.data.complaintText.size() >= 5
-        && request.resource.data.status == "new"
-        && request.resource.data.media is map
-        && request.resource.data.media.images is list
-        && request.resource.data.media.images.size() == 0
-        && request.resource.data.media.video == null
-        && request.resource.data.mediaUploadStatus
-          in ["pending", "not_required"];
+      // Citizen direct creation disabled.
+      // Cloud Function Admin SDK creates complaints.
+      allow create: if false;
 
       // -------------------------------------------------
-      // UPDATE: CITIZEN MEDIA UPLOAD OR PARSHAD STATUS
+      // UPDATE: CITIZEN MEDIA OR PARSHAD STATUS
       // -------------------------------------------------
 
       allow update: if
@@ -226,7 +193,6 @@ service cloud.firestore {
 
     // =====================================================
     // PUBLIC SOLVED COMPLAINTS
-    // Cloud Function will create/update these records.
     // =====================================================
 
     match /publicSolvedComplaints/{complaintId} {
@@ -296,7 +262,6 @@ service cloud.firestore {
 
     // =====================================================
     // CONNECTION TESTS
-    // Temporary testing collection only.
     // =====================================================
 
     match /connectionTests/{testId} {
@@ -305,10 +270,26 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
     }
 
-match /publicComplaintTracking/{complaintId} {
-  allow get, list: if true;
-  allow create, update, delete: if false;
-}
+    // =====================================================
+    // PUBLIC COMPLAINT TRACKING
+    // =====================================================
+
+    match /publicComplaintTracking/{complaintId} {
+
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // =====================================================
+    // PRIVATE DUPLICATE LOCKS
+    // Cloud Functions Admin SDK only.
+    // =====================================================
+
+    match /complaintDuplicateLocks/{lockId} {
+
+      allow read, write: if false;
+    }
+
     // =====================================================
     // DEFAULT DENY
     // =====================================================
