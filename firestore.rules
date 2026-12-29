@@ -92,8 +92,10 @@ service cloud.firestore {
 
     match /wards/{wardId} {
 
-      allow get: if resource.data.active == true
-        || ownsWard(wardId);
+     allow get: if
+  !wardExists(wardId)
+  || resource.data.active == true
+  || ownsWard(wardId);
 
       allow list: if false;
 
