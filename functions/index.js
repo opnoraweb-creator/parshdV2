@@ -32,6 +32,17 @@ function makePublicTrackingData(data) {
     publicComplaintId: data.publicComplaintId || "",
     wardId: data.wardId || "",
     wardNumber: data.wardNumber || "",
+
+    citizenName: data.citizenName || "",
+    citizenPhone: data.citizenPhone || "",
+    address: data.address || "",
+    complaintText: data.complaintText || "",
+
+    media: data.media || {
+      images: [],
+      video: null
+    },
+
     status: data.status || "new",
     createdAt: data.createdAt || null,
     solvedAt: data.solvedAt || null,
