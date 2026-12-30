@@ -174,11 +174,78 @@ function renderResult(data) {
 
   resultBox.style.display = "block";
 
-  setText("resultComplaintId", data.publicComplaintId);
-  setText("resultWard", data.wardNumber);
-  setText("resultName", "निजता के लिए छिपाया गया");
-  setText("resultComplaint", "शिकायत का विवरण सुरक्षित रखा गया है।");
+  setText("resultComplaintId", data.publicComplaintId || "—");
+  setText("resultWard", data.wardNumber || "—");
+  setText("resultName", data.citizenName || "—");
+  setText("resultPhone", data.citizenPhone || "—");
+  setText("resultAddress", data.address || "—");
+  setText("resultComplaint", data.complaintText || "—");
   setText("resultDate", formatDate(data.createdAt));
+
+  // Render uploaded photo/video safely.
+  const mediaElement = $("resultMedia");
+
+  if (mediaElement) {
+    mediaElement.textContent = "";
+
+    const media = data.media || {};
+    const images = Array.isArray(media.images) ? media.images : [];
+    const video = media.video || null;
+    let hasMedia = false;
+
+    function validMediaUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    images.forEach((item, index) => {
+      if (!item || !validMediaUrl(item.url)) return;
+
+      hasMedia = true;
+
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.style.display = "inline-block";
+      link.style.margin = "5px";
+
+      const image = document.createElement("img");
+      image.src = item.url;
+      image.alt = `शिकायत की फोटो ${index + 1}`;
+      image.loading = "lazy";
+      image.style.width = "120px";
+      image.style.maxWidth = "100%";
+      image.style.height = "auto";
+      image.style.borderRadius = "8px";
+
+      link.appendChild(image);
+      mediaElement.appendChild(link);
+    });
+
+    if (video && validMediaUrl(video.url)) {
+      hasMedia = true;
+
+      const player = document.createElement("video");
+      player.src = video.url;
+      player.controls = true;
+      player.preload = "metadata";
+      player.style.display = "block";
+      player.style.width = "100%";
+      player.style.maxWidth = "320px";
+      player.style.marginTop = "8px";
+
+      mediaElement.appendChild(player);
+    }
+
+    if (!hasMedia) {
+      mediaElement.textContent = "कोई फोटो/वीडियो उपलब्ध नहीं है।";
+    }
+  }
 
   const status = getStatusDetails(data.status);
   const statusElement = $("resultStatus");
