@@ -1,145 +1,300 @@
 
 rules_version = '2';
 
-service firebase.storage {
-  match /b/{bucket}/o {
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-    // ================================================
+    // =====================================================
     // COMMON HELPERS
-    // ================================================
+    // =====================================================
 
     function signedIn() {
       return request.auth != null;
     }
 
-    function isParshad(uid) {
-      return signedIn()
-        && request.auth.uid == uid;
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
     }
 
-    function complaintExists(complaintId) {
-      return firestore.exists(
-        /databases/(default)/documents/complaints/$(complaintId)
+    function validString(value, maxLength) {
+      return value is string && value.size() <= maxLength;
+    }
+
+    function wardExists(wardId) {
+      return exists(
+        /databases/$(database)/documents/wards/$(wardId)
       );
     }
 
-    function complaintData(complaintId) {
-      return firestore.get(
-        /databases/(default)/documents/complaints/$(complaintId)
+    function wardData(wardId) {
+      return get(
+        /databases/$(database)/documents/wards/$(wardId)
       ).data;
     }
 
-    function validImage() {
-      return request.resource.contentType
-        in [
-          'image/jpeg',
-          'image/png',
-          'image/webp'
-        ];
+    function ownsWard(wardId) {
+      return signedIn()
+        && wardExists(wardId)
+        && wardData(wardId).parshadId == request.auth.uid;
     }
 
-    function validVideo() {
-      return request.resource.contentType
-        in [
-          'video/mp4',
-          'video/webm',
-          'video/quicktime'
-        ];
+    function validComplaintWard(wardId, parshadId) {
+      return wardExists(wardId)
+        && wardData(wardId).active == true
+        && wardData(wardId).complaintEnabled == true
+        && wardData(wardId).parshadId == parshadId;
     }
 
-    // ================================================
-    // PARSHAD PROFILE IMAGES
-    // Path:
-    // parshads/{uid}/profile/{filename}
-    // ================================================
+    // =====================================================
+    // PARSHADS
+    // =====================================================
 
-    match /parshads/{uid}/profile/{fileName} {
+    match /parshads/{uid} {
 
-      allow create: if isParshad(uid)
-        && request.resource.size > 0
-        && request.resource.size <= 5 * 1024 * 1024
-        && validImage();
+      allow get: if isOwner(uid);
+      allow list: if false;
 
-      allow read: if isParshad(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.status == "active"
+        && request.resource.data.approved == true
+        && request.resource.data.primaryWardId is string
+        && request.resource.data.wardId
+          == request.resource.data.primaryWardId
+        && request.resource.data.assignedWardIds is list
+        && request.resource.data.assignedWardIds.size() == 1;
 
-      allow update: if isParshad(uid)
-        && request.resource.size > 0
-        && request.resource.size <= 5 * 1024 * 1024
-        && validImage();
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            "name",
+            "designation",
+            "areaName",
+            "organizationName",
+            "phone",
+            "mobile",
+            "whatsapp",
+            "about",
+            "profilePhotoUrl",
+            "partyLogoUrl",
+            "settings",
+            "settingsUpdatedAt",
+            "updatedAt"
+          ]);
 
-      allow delete: if isParshad(uid);
+      allow delete: if false;
     }
 
-    // ================================================
-    // CITIZEN COMPLAINT PHOTOS
-    // Path:
-    // complaints/{wardId}/{complaintId}/image-{index}.{ext}
-    // ================================================
+    // =====================================================
+    // WARDS
+    // =====================================================
 
-    match /complaints/{wardId}/{complaintId}/{fileName} {
+    match /wards/{wardId} {
 
-      function validComplaint() {
-        return complaintExists(complaintId)
-          && complaintData(complaintId).wardId == wardId
-          && complaintData(complaintId).complaintId == complaintId;
-      }
+      allow get: if
+        !wardExists(wardId)
+        || resource.data.active == true
+        || ownsWard(wardId);
 
-      function validImageUpload() {
-        return fileName.matches('image-[12]\\..+')
-          && validImage()
-          && request.resource.size > 0
-          && request.resource.size <= 15 * 1024 * 1024;
-      }
+      allow list: if false;
 
-      function validVideoUpload() {
-        return fileName.matches('video-1\\..+')
-          && validVideo()
-          && request.resource.size > 0
-          && request.resource.size <= 25 * 1024 * 1024;
-      }
-
-      // Citizen uploads after creating the complaint document.
-      // Parshad must not be required to be logged in for this.
-      allow create: if validComplaint()
-        && complaintData(complaintId).mediaUploadStatus == 'pending'
-        && (
-          validImageUpload()
-          || validVideoUpload()
+      allow create: if signedIn()
+        && request.resource.data.wardId == wardId
+        && request.resource.data.parshadId == request.auth.uid
+        && request.resource.data.active == true
+        && request.resource.data.complaintEnabled == true
+        && existsAfter(
+          /databases/$(database)/documents/parshads/$(request.auth.uid)
         )
-        && request.resource.metadata.wardId == wardId
-        && request.resource.metadata.complaintId == complaintId;
+        && getAfter(
+          /databases/$(database)/documents/parshads/$(request.auth.uid)
+        ).data.primaryWardId == wardId;
 
-      // Existing complaint media can be read by its assigned Parshad.
-      // Citizen access is through the generated download URL.
-      allow read: if validComplaint()
-        && signedIn()
-        && complaintData(complaintId).parshadId
-          == request.auth.uid;
+      allow update: if ownsWard(wardId)
+        && request.resource.data.parshadId == resource.data.parshadId
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            "name",
+            "designation",
+            "areaName",
+            "organizationName",
+            "phone",
+            "whatsapp",
+            "about",
+            "profilePhoto",
+            "profilePhotoUrl",
+            "partyLogo",
+            "partyLogoUrl",
+            "complaintEnabled",
+            "updatedAt"
+          ]);
+
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // COMPLAINTS
+    // =====================================================
+
+    match /complaints/{complaintId} {
+
+      // Parshad can only read assigned complaints.
+      allow get, list: if signedIn()
+        && resource.data.parshadId == request.auth.uid;
+
+      // Citizen direct creation disabled.
+      // Cloud Function Admin SDK creates complaints.
+      allow create: if false;
+
+      // -------------------------------------------------
+      // UPDATE: CITIZEN MEDIA OR PARSHAD STATUS
+      // -------------------------------------------------
+
+      allow update: if
+
+        // Citizen: only media fields can change.
+        (
+          !signedIn()
+          && resource.data.mediaUploadStatus == "pending"
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "media",
+              "mediaUploadStatus"
+            ])
+          && request.resource.data.mediaUploadStatus
+            in ["completed", "failed"]
+          && request.resource.data.media is map
+          && request.resource.data.media.images is list
+          && request.resource.data.media.images.size() <= 2
+        )
+
+        ||
+
+        // Parshad: only complaint status fields can change.
+        (
+          signedIn()
+          && resource.data.parshadId == request.auth.uid
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              "status",
+              "updatedAt",
+              "solvedAt"
+            ])
+          && request.resource.data.status
+            in ["new", "pending", "solved"]
+        );
+
+      allow delete: if false;
+    }
+
+    // =====================================================
+    // PUBLIC SOLVED COMPLAINTS
+    // =====================================================
+
+    match /publicSolvedComplaints/{complaintId} {
+
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // =====================================================
+    // GEOGRAPHY COLLECTIONS
+    // =====================================================
+
+    match /geoStates/{locationId} {
+
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.name is string
+        && request.resource.data.normalizedName is string
+        && request.resource.data.countryCode == "IN"
+        && request.resource.data.active == true;
 
       allow update, delete: if false;
     }
 
-    // ================================================
-    // CONNECTION TEST FILES
-    // Temporary test path
-    // ================================================
+    match /geoDistricts/{locationId} {
 
-    match /connection-tests/{uid}/{fileName} {
+      allow read: if true;
 
-      allow create: if isParshad(uid)
-        && request.resource.size <= 1024
-        && request.resource.contentType == 'text/plain';
+      allow create: if
+        request.resource.data.name is string
+        && request.resource.data.normalizedName is string
+        && request.resource.data.stateId is string
+        && request.resource.data.active == true;
 
-      allow read, delete: if isParshad(uid);
-
-      allow update: if false;
+      allow update, delete: if false;
     }
 
-    // ================================================
-    // DENY EVERYTHING ELSE
-    // ================================================
+    match /geoSubdivisions/{locationId} {
 
-    match /{allPaths=**} {
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.name is string
+        && request.resource.data.normalizedName is string
+        && request.resource.data.stateId is string
+        && request.resource.data.districtId is string
+        && request.resource.data.active == true;
+
+      allow update, delete: if false;
+    }
+
+    match /geoLocalBodies/{locationId} {
+
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.name is string
+        && request.resource.data.normalizedName is string
+        && request.resource.data.stateId is string
+        && request.resource.data.districtId is string
+        && request.resource.data.subdivisionId is string
+        && request.resource.data.active == true;
+
+      allow update, delete: if false;
+    }
+
+    // =====================================================
+    // CONNECTION TESTS
+    // =====================================================
+
+    match /connectionTests/{testId} {
+
+      allow read, write: if signedIn()
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    // =====================================================
+    // PUBLIC COMPLAINT TRACKING
+    // =====================================================
+
+    match /publicComplaintTracking/{complaintId} {
+
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // =====================================================
+    // PRIVATE DUPLICATE LOCKS
+    // Cloud Functions Admin SDK only.
+    // =====================================================
+
+    match /complaintDuplicateLocks/{lockId} {
+
+      allow read, write: if false;
+    }
+
+    // =====================================================
+    // DEFAULT DENY
+    // =====================================================
+
+    match /{document=**} {
       allow read, write: if false;
     }
   }
