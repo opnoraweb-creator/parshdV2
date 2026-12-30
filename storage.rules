@@ -5,7 +5,8 @@ service firebase.storage {
   match /b/{bucket}/o {
 
     // ================================================
-    // COMMON HELPERS
+    // PARSHAD PROFILE IMAGES
+    // Path: parshads/{uid}/profile/{fileName}
     // ================================================
 
     function signedIn() {
@@ -17,18 +18,6 @@ service firebase.storage {
         && request.auth.uid == uid;
     }
 
-    function complaintExists(complaintId) {
-      return firestore.exists(
-        /databases/(default)/documents/complaints/$(complaintId)
-      );
-    }
-
-    function complaintData(complaintId) {
-      return firestore.get(
-        /databases/(default)/documents/complaints/$(complaintId)
-      ).data;
-    }
-
     function validImage() {
       return request.resource.contentType
         in [
@@ -37,21 +26,6 @@ service firebase.storage {
           'image/webp'
         ];
     }
-
-    function validVideo() {
-      return request.resource.contentType
-        in [
-          'video/mp4',
-          'video/webm',
-          'video/quicktime'
-        ];
-    }
-
-    // ================================================
-    // PARSHAD PROFILE IMAGES
-    // Path:
-    // parshads/{uid}/profile/{filename}
-    // ================================================
 
     match /parshads/{uid}/profile/{fileName} {
 
@@ -70,58 +44,50 @@ service firebase.storage {
       allow delete: if isParshad(uid);
     }
 
+
     // ================================================
-    // CITIZEN COMPLAINT PHOTOS
+    // CITIZEN COMPLAINT MEDIA
     // Path:
     // complaints/{wardId}/{complaintId}/image-{index}.{ext}
+    // complaints/{wardId}/{complaintId}/video-1.{ext}
     // ================================================
 
     match /complaints/{wardId}/{complaintId}/{fileName} {
 
-      function validComplaint() {
-        return complaintExists(complaintId)
-          && complaintData(complaintId).wardId == wardId
-          && complaintData(complaintId).complaintId == complaintId;
-      }
+      // Public media access, similar to V1.
+      allow read: if true;
 
-      function validImageUpload() {
-        return fileName.matches('image-[12]\\..+')
-          && validImage()
+      // Images:
+      // Maximum 2 files, 15 MB each.
+      //
+      // Video:
+      // Maximum 1 file, 25 MB.
+      //
+      // No fixed MIME restriction.
+
+      allow create, update: if
+
+        (
+          fileName.matches('^image-[12]\\.[a-zA-Z0-9]+$')
           && request.resource.size > 0
-          && request.resource.size <= 15 * 1024 * 1024;
-      }
-
-      function validVideoUpload() {
-        return fileName.matches('video-1\\..+')
-          && validVideo()
-          && request.resource.size > 0
-          && request.resource.size <= 25 * 1024 * 1024;
-      }
-
-      // Citizen uploads after creating the complaint document.
-      // Parshad must not be required to be logged in for this.
-      allow create: if validComplaint()
-        && complaintData(complaintId).mediaUploadStatus == 'pending'
-        && (
-          validImageUpload()
-          || validVideoUpload()
+          && request.resource.size <= 15 * 1024 * 1024
         )
-        && request.resource.metadata.wardId == wardId
-        && request.resource.metadata.complaintId == complaintId;
 
-      // Existing complaint media can be read by its assigned Parshad.
-      // Citizen access is through the generated download URL.
-      allow read: if validComplaint()
-        && signedIn()
-        && complaintData(complaintId).parshadId
-          == request.auth.uid;
+        ||
 
-      allow update, delete: if false;
+        (
+          fileName.matches('^video-1\\.[a-zA-Z0-9]+$')
+          && request.resource.size > 0
+          && request.resource.size <= 25 * 1024 * 1024
+        );
+
+      // Deletion will be handled by Cloud Functions.
+      allow delete: if false;
     }
+
 
     // ================================================
     // CONNECTION TEST FILES
-    // Temporary test path
     // ================================================
 
     match /connection-tests/{uid}/{fileName} {
@@ -135,6 +101,7 @@ service firebase.storage {
       allow update: if false;
     }
 
+
     // ================================================
     // DENY EVERYTHING ELSE
     // ================================================
@@ -142,5 +109,6 @@ service firebase.storage {
     match /{allPaths=**} {
       allow read, write: if false;
     }
+
   }
 }
