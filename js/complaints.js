@@ -665,8 +665,14 @@ async function createComplaint(formData, photos, video) {
   // =====================================================
 
   if (hasMedia) {
+    let mediaStage = "validation";
+
     try {
+      console.info("[MEDIA DEBUG] Starting validation");
       await validateMedia(photos, video);
+
+      mediaStage = "storage-upload";
+      console.info("[MEDIA DEBUG] Starting Storage upload");
 
       const media = await uploadComplaintMedia(
         photos,
@@ -674,6 +680,9 @@ async function createComplaint(formData, photos, video) {
         State.wardId,
         complaintId
       );
+
+      mediaStage = "firestore-completed-update";
+      console.info("[MEDIA DEBUG] Storage upload finished; updating Firestore");
 
       const complaintRef = doc(
         db,
@@ -686,7 +695,12 @@ async function createComplaint(formData, photos, video) {
         mediaUploadStatus: "completed"
       });
 
+      console.info("[MEDIA DEBUG] Firestore update completed");
+
     } catch (error) {
+      console.error("[MEDIA DEBUG] Failed stage:", mediaStage);
+      console.error("[MEDIA DEBUG] Error code:", error?.code);
+      console.error("[MEDIA DEBUG] Error message:", error?.message);
       console.error("Media upload/validation failed:", error);
 
       mediaUploadError = error;
