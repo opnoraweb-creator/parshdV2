@@ -1,9 +1,13 @@
 
-import { auth, db, storage } from "../js/firebase-config.js";
+import { auth, db, storage, functions } from "../js/firebase-config.js";
 
 import {
-  onAuthStateChanged
+  onAuthStateChanged,
+  reload,
+  verifyBeforeUpdateEmail
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import { httpsCallable } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 import {
   doc,
@@ -44,6 +48,10 @@ const el = {
 
   save: $("saveButton"),
   back: $("backButton"),
+  currentEmail: $("currentEmail"),
+  newEmail: $("newEmail"),
+  changeEmail: $("changeEmailButton"),
+  emailMessage: $("emailMessage"),
 
   name: $("name"),
   designation: $("designation"),
@@ -324,6 +332,8 @@ function fillForm() {
   const p = parshadData || {};
   const w = wardData || {};
 
+  el.currentEmail.value = currentUser?.email || p.email || "";
+
   el.name.value = clean(
     p.name || p.fullName
   );
@@ -456,7 +466,27 @@ async function loadData() {
     );
   }
 
+
   parshadData = parshadSnap.data();
+
+  // Sync Firestore only after Firebase Auth confirms the new email.
+  await reload(currentUser);
+  await currentUser.getIdToken(true);
+
+  if (
+    currentUser.emailVerified === true &&
+    currentUser.email &&
+    currentUser.email !== parshadData.email
+  ) {
+    const syncEmail = httpsCallable(
+      functions,
+      "syncVerifiedParshadEmailV2"
+    );
+
+    await syncEmail();
+    parshadData.email = currentUser.email;
+  }
+
 
   if (
     parshadData.status &&
@@ -809,6 +839,67 @@ async function saveProfile() {
 }
 
 // =====================================================
+// EMAIL CHANGE — VERIFY BEFORE UPDATE
+// =====================================================
+
+async function requestEmailChange() {
+  const newEmail = clean(el.newEmail.value).toLowerCase();
+  const currentEmail = clean(currentUser?.email).toLowerCase();
+
+  el.emailMessage.style.display = "none";
+
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+    el.emailMessage.textContent = "Valid new email address enter karein.";
+    el.emailMessage.className = "message error";
+    el.emailMessage.style.display = "block";
+    return;
+  }
+
+  if (newEmail === currentEmail) {
+    el.emailMessage.textContent = "New email current email se alag hona chahiye.";
+    el.emailMessage.className = "message error";
+    el.emailMessage.style.display = "block";
+    return;
+  }
+
+  el.changeEmail.disabled = true;
+  el.changeEmail.textContent = "Sending...";
+
+  try {
+    await verifyBeforeUpdateEmail(currentUser, newEmail);
+
+    el.emailMessage.textContent =
+      "Verification link naye email par bhej diya gaya hai. Inbox, Spam aur Junk check karein. Link verify hone ke baad dobara Profile open karein.";
+    el.emailMessage.className = "message success";
+    el.emailMessage.style.display = "block";
+    el.newEmail.value = "";
+
+  } catch (error) {
+    console.error("EMAIL CHANGE REQUEST ERROR:", error);
+
+    let message = error.message || "Verification email nahi bheja ja saka.";
+
+    if (error.code === "auth/requires-recent-login") {
+      message = "Security ke liye dobara login karein, phir email change request karein.";
+    } else if (error.code === "auth/email-already-in-use") {
+      message = "Yeh email kisi doosre account se already linked hai.";
+    } else if (error.code === "auth/invalid-email") {
+      message = "Email address valid nahi hai.";
+    } else if (error.code === "auth/too-many-requests") {
+      message = "Bahut requests ho chuki hain. Kuch der baad try karein.";
+    }
+
+    el.emailMessage.textContent = message;
+    el.emailMessage.className = "message error";
+    el.emailMessage.style.display = "block";
+
+  } finally {
+    el.changeEmail.disabled = false;
+    el.changeEmail.textContent = "Send Verification Link";
+  }
+}
+
+// =====================================================
 // IMAGE PREVIEW
 // =====================================================
 
@@ -877,6 +968,11 @@ previewFile(
 el.save.addEventListener(
   "click",
   saveProfile
+);
+
+el.changeEmail.addEventListener(
+  "click",
+  requestEmailChange
 );
 
 el.back.addEventListener(

@@ -587,6 +587,44 @@
 
     </section>
 
+    <!-- EMAIL & ACCOUNT SECURITY -->
+
+    <section class="card">
+
+      <h2 class="section-title">Email & Account Security</h2>
+
+      <div class="field">
+        <label for="currentEmail">Current Email</label>
+        <input
+          id="currentEmail"
+          type="email"
+          readonly
+          placeholder="Current account email"
+        >
+      </div>
+
+      <div class="field">
+        <label for="newEmail">New Email Address</label>
+        <input
+          id="newEmail"
+          type="email"
+          maxlength="254"
+          autocomplete="email"
+          placeholder="Enter new email address"
+        >
+        <div class="muted">
+          New email verify hone ke baad hi account email update hoga.
+        </div>
+      </div>
+
+      <div id="emailMessage" class="message info" role="status"></div>
+
+      <button class="save-btn" id="changeEmailButton" type="button">
+        Send Verification Link
+      </button>
+
+    </section>
+
     <!-- COMPLAINT SETTINGS -->
 
     <section class="card">

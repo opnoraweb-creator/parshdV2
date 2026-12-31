@@ -15,6 +15,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { getStorage } = require("firebase-admin/storage");
 
 const { initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 
 const {
   getFirestore,
@@ -561,5 +562,56 @@ exports.cleanupSolvedComplaintMediaV2 = onSchedule(
       deletedCount,
       failedCount
     });
+  }
+);
+
+
+// =====================================================
+// SYNC VERIFIED PARSHAD EMAIL
+// Firebase Auth is the source of truth for the email.
+// =====================================================
+
+exports.syncVerifiedParshadEmailV2 = onCall(
+  {
+    region: REGION,
+    enforceAppCheck: false
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError(
+        "unauthenticated",
+        "Please login first."
+      );
+    }
+
+    const uid = request.auth.uid;
+    const authUser = await getAuth().getUser(uid);
+
+    if (!authUser.email || authUser.emailVerified !== true) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Your current email must be verified first."
+      );
+    }
+
+    const parshadRef = db.collection("parshads").doc(uid);
+    const parshadSnapshot = await parshadRef.get();
+
+    if (!parshadSnapshot.exists) {
+      throw new HttpsError(
+        "not-found",
+        "Parshad account was not found."
+      );
+    }
+
+    await parshadRef.update({
+      email: authUser.email,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+
+    return {
+      success: true,
+      message: "Verified email synchronized successfully."
+    };
   }
 );
