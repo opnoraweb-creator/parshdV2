@@ -7,6 +7,8 @@ import {
 
 import {
   signInWithEmailAndPassword,
+  sendEmailVerification,
+  reload,
   sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
@@ -118,6 +120,24 @@ async function handleLogin(event) {
 
     const user = credential.user;
 
+    // Refresh Firebase email verification status.
+    await reload(user);
+
+    if (!user.emailVerified) {
+      showNotice(
+        "आपका Email अभी verify नहीं हुआ है। Verification email के लिए Inbox चेक करें। कभी-कभी email Spam या Junk folder में भी पहुँच सकता है, इसलिए वहाँ भी ज़रूर चेक करें। Email न मिले तो नीचे Resend Verification Email दबाएँ।",
+        "error"
+      );
+
+      const resendButton = $("resendVerification");
+      if (resendButton) resendButton.style.display = "block";
+
+      return;
+    }
+
+    const resendButton = $("resendVerification");
+    if (resendButton) resendButton.style.display = "none";
+
     // Verify that the signed-in user has a Parshad profile.
     const parshadRef = doc(db, "parshads", user.uid);
     const parshadSnap = await getDoc(parshadRef);
@@ -157,6 +177,41 @@ async function handleLogin(event) {
   } finally {
     submitting = false;
     setLoading(false);
+  }
+}
+
+// =====================================================
+// RESEND EMAIL VERIFICATION
+// =====================================================
+
+async function handleResendVerification() {
+  clearNotice();
+
+  const user = auth.currentUser;
+
+  if (!user) {
+    showNotice("पहले Email और Password से Login करें।");
+    return;
+  }
+
+  try {
+    await reload(user);
+
+    if (user.emailVerified) {
+      showNotice("Email पहले से verify है। अब Login करें।", "success");
+      $("resendVerification").style.display = "none";
+      return;
+    }
+
+    await sendEmailVerification(user);
+
+    showNotice(
+      "Verification email दोबारा भेज दी गई है। Inbox चेक करें। कभी-कभी email Spam या Junk folder में भी पहुँच सकता है, इसलिए वहाँ भी ज़रूर चेक करें।",
+      "success"
+    );
+  } catch (error) {
+    console.error("Resend verification error:", error);
+    showNotice(getErrorMessage(error), "error");
   }
 }
 
@@ -212,6 +267,11 @@ function initializeLogin() {
   $("forgotPassword")?.addEventListener(
     "click",
     handlePasswordReset
+  );
+
+  $("resendVerification")?.addEventListener(
+    "click",
+    handleResendVerification
   );
 }
 

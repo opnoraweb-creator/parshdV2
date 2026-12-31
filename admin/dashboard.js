@@ -12,7 +12,8 @@ import {
 
 import {
     onAuthStateChanged,
-    signOut
+    signOut,
+    reload
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
@@ -638,6 +639,16 @@ async function initializeDashboard() {
         if (!currentUser) {
 
             window.location.href = "../auth/login.html";
+            return;
+        }
+
+        // Refresh email verification status before allowing dashboard access.
+        await reload(currentUser);
+
+        if (!currentUser.emailVerified) {
+            await signOut(auth);
+            window.location.href =
+                "../auth/login.html?verification=pending";
             return;
         }
 

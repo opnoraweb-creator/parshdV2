@@ -7,6 +7,7 @@ import {
 
 import {
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signOut,
   deleteUser
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -344,6 +345,7 @@ async function handleRegistration(event) {
   clearRegisterNotice();
 
   let createdUser = null;
+  let registrationSaved = false;
 
   try {
     const data = getRegistrationData();
@@ -375,29 +377,32 @@ async function handleRegistration(event) {
     createdUser = credential.user;
 
     // Parshad और Ward दोनों Firestore में एक transaction में save होंगे।
-    const result = await saveRegistration(
+    await saveRegistration(
       createdUser,
       data
     );
 
+    registrationSaved = true;
+
+    // Send Firebase email verification.
+    await sendEmailVerification(createdUser);
+
+    // Verification होने तक Dashboard access नहीं मिलेगा।
+    await signOut(auth);
+
     showRegisterNotice(
-      "Account सफलतापूर्वक बन गया! Dashboard खोला जा रहा है...",
+      "Account बन गया है! अपने Email Inbox में Parshd verification link खोलकर Email verify करें। ध्यान दें: Verification Email कभी-कभी Spam या Junk Folder में भी जा सकती है। इसलिए Inbox के साथ Spam और Junk Folder भी ज़रूर चेक करें। फिर Login करें।",
       "success"
     );
 
     $("registerForm").reset();
-
-    // Existing dashboard route
-    setTimeout(() => {
-      window.location.href = "./dashboard.html";
-    }, 700);
 
   } catch (error) {
     console.error("Parshad registration error:", error);
 
     // यदि Auth account बन गया लेकिन Firestore save fail हुआ,
     // तो newly-created Auth account rollback करने का प्रयास।
-    if (createdUser) {
+    if (createdUser && !registrationSaved) {
       try {
         await deleteUser(createdUser);
       } catch (rollbackError) {
