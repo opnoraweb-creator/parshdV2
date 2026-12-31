@@ -183,13 +183,13 @@ function renderPortal() {
 
   setImage(
     "partyLogo",
-    p.partyLogo,
+    p.partyLogoUrl || p.partyLogo,
     DEFAULT_PROFILE.partyLogo
   );
 
   setImage(
     "parshadPhoto",
-    p.profilePhoto,
+    p.profilePhotoUrl || p.profilePhoto,
     DEFAULT_PROFILE.profilePhoto
   );
 
