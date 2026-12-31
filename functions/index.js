@@ -615,3 +615,51 @@ exports.syncVerifiedParshadEmailV2 = onCall(
     };
   }
 );
+
+// =====================================================
+// AUTHORIZE PARSHD V2 OWNER
+// Fixed Owner UID + verified email only.
+// =====================================================
+
+exports.authorizeParshdV2Owner = onCall(
+  {
+    region: REGION,
+    enforceAppCheck: false
+  },
+  async (request) => {
+    const OWNER_UID = "FXiJxBuYW2ObxLtjWeIey9pNOdE3";
+    const OWNER_EMAIL = "prajapatmanish8618@gmail.com";
+
+    if (!request.auth || request.auth.uid !== OWNER_UID) {
+      throw new HttpsError(
+        "permission-denied",
+        "Only the designated Owner can authorize this account."
+      );
+    }
+
+    const authUser = await getAuth().getUser(OWNER_UID);
+
+    if (
+      authUser.email !== OWNER_EMAIL ||
+      authUser.emailVerified !== true
+    ) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Owner email must match and be verified."
+      );
+    }
+
+    await getAuth().setCustomUserClaims(
+      OWNER_UID,
+      {
+        ...authUser.customClaims,
+        managerRole: "owner"
+      }
+    );
+
+    return {
+      success: true,
+      message: "Owner authorization completed."
+    };
+  }
+);
