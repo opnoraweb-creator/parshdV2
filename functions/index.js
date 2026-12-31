@@ -11,6 +11,9 @@ const {
   HttpsError
 } = require("firebase-functions/v2/https");
 
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { getStorage } = require("firebase-admin/storage");
+
 const { initializeApp } = require("firebase-admin/app");
 
 const {
@@ -21,6 +24,7 @@ const {
 initializeApp();
 
 const db = getFirestore();
+const bucket = getStorage().bucket();
 const REGION = "asia-south1";
 
 // =====================================================
@@ -382,5 +386,180 @@ exports.triggerComplaintTrackingUpdatedV2 = onDocumentUpdated(
       makePublicTrackingData(complaint),
       { merge: true }
     );
+  }
+);
+
+// =====================================================
+// AUTOMATIC SOLVED COMPLAINT MEDIA DELETION
+// Runs every 15 minutes
+// Deletes media after 12 hours of complaint resolution
+// =====================================================
+
+exports.cleanupSolvedComplaintMediaV2 = onSchedule(
+  {
+    schedule: "every 15 minutes",
+    timeZone: "Asia/Kolkata",
+    region: REGION,
+    timeoutSeconds: 540,
+    memory: "512MiB"
+  },
+  async () => {
+    const retentionMs = 12 * 60 * 60 * 1000;
+    const cutoffTime = Date.now() - retentionMs;
+
+    const snapshot = await db
+      .collection("complaints")
+      .where("status", "==", "solved")
+      .get();
+
+    let deletedCount = 0;
+    let failedCount = 0;
+
+    for (const complaintDoc of snapshot.docs) {
+      const complaint = complaintDoc.data();
+
+      if (complaint.mediaDeletionStatus === "completed") {
+        continue;
+      }
+
+      const solvedAt = complaint.solvedAt;
+
+      if (
+        !solvedAt ||
+        typeof solvedAt.toMillis !== "function" ||
+        solvedAt.toMillis() > cutoffTime
+      ) {
+        continue;
+      }
+
+      const complaintId = complaintDoc.id;
+      const wardId = complaint.wardId;
+
+      if (!wardId) continue;
+
+      const media = complaint.media || {};
+
+      const images = Array.isArray(media.images)
+        ? media.images
+        : [];
+
+      const video = media.video || null;
+
+      const mediaFiles = [
+        ...images,
+        ...(video ? [video] : [])
+      ];
+
+      try {
+        const staleProcessingBefore =
+          Date.now() - 20 * 60 * 1000;
+
+        const lockAcquired = await db.runTransaction(
+          async (transaction) => {
+            const freshSnapshot =
+              await transaction.get(complaintDoc.ref);
+
+            if (!freshSnapshot.exists) return false;
+
+            const freshData = freshSnapshot.data();
+
+            if (freshData.status !== "solved") return false;
+            if (freshData.mediaDeletionStatus === "completed") {
+              return false;
+            }
+
+            const freshSolvedAt = freshData.solvedAt;
+
+            if (
+              !freshSolvedAt ||
+              typeof freshSolvedAt.toMillis !== "function" ||
+              freshSolvedAt.toMillis() > cutoffTime
+            ) {
+              return false;
+            }
+
+            if (freshData.mediaDeletionStatus === "processing") {
+              const startedAt = freshData.mediaDeletionStartedAt;
+
+              if (
+                startedAt &&
+                typeof startedAt.toMillis === "function" &&
+                startedAt.toMillis() > staleProcessingBefore
+              ) {
+                return false;
+              }
+            }
+
+            transaction.update(complaintDoc.ref, {
+              mediaDeletionStatus: "processing",
+              mediaDeletionStartedAt: FieldValue.serverTimestamp()
+            });
+
+            return true;
+          }
+        );
+
+        if (!lockAcquired) continue;
+
+        for (const mediaFile of mediaFiles) {
+          const filePath = mediaFile?.path;
+
+          if (!filePath) {
+            throw new Error("Media file path is missing.");
+          }
+
+          const expectedPrefix =
+            `complaints/${wardId}/${complaintId}/`;
+
+          if (!filePath.startsWith(expectedPrefix)) {
+            throw new Error("Invalid media path. Deletion blocked.");
+          }
+
+          await bucket.file(filePath).delete({
+            ignoreNotFound: true
+          });
+        }
+
+        await complaintDoc.ref.update({
+          media: {
+            images: [],
+            video: null
+          },
+          mediaDeletionStatus: "completed",
+          mediaDeletedAt: FieldValue.serverTimestamp(),
+          mediaDeletionError: FieldValue.delete()
+        });
+
+        deletedCount++;
+
+        console.info(
+          "Complaint media deleted:",
+          complaintId
+        );
+
+      } catch (error) {
+        failedCount++;
+
+        console.error(
+          "Complaint media deletion failed:",
+          complaintId,
+          error
+        );
+
+        await complaintDoc.ref.update({
+          mediaDeletionStatus: "failed",
+          mediaDeletionError: String(
+            error.message || error
+          ).slice(0, 500),
+          mediaDeletionLastAttemptAt:
+            FieldValue.serverTimestamp()
+        }).catch(console.error);
+      }
+    }
+
+    console.info("Media cleanup summary:", {
+      deletedCount,
+      failedCount
+    });
   }
 );
