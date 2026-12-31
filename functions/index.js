@@ -11,6 +11,8 @@ const {
   HttpsError
 } = require("firebase-functions/v2/https");
 
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+
 const { initializeApp } = require("firebase-admin/app");
 
 const {
@@ -18,10 +20,15 @@ const {
   FieldValue
 } = require("firebase-admin/firestore");
 
+const { getStorage } = require("firebase-admin/storage");
+
 initializeApp();
 
 const db = getFirestore();
+const bucket = getStorage().bucket();
+
 const REGION = "asia-south1";
+const MEDIA_RETENTION_HOURS = 12;
 
 // =====================================================
 // HELPERS
@@ -381,6 +388,160 @@ exports.triggerComplaintTrackingUpdatedV2 = onDocumentUpdated(
     await trackingRef.set(
       makePublicTrackingData(complaint),
       { merge: true }
+    );
+  }
+);
+
+// =====================================================
+// AUTOMATIC SOLVED COMPLAINT MEDIA DELETION
+// Runs every 15 minutes
+// Deletes media 12 hours after solvedAt
+// =====================================================
+
+exports.cleanupSolvedComplaintMediaV2 = onSchedule(
+  {
+    schedule: "every 15 minutes",
+    timeZone: "Asia/Kolkata",
+    region: REGION,
+    timeoutSeconds: 540,
+    memory: "512MiB"
+  },
+  async () => {
+    const retentionMs =
+      MEDIA_RETENTION_HOURS * 60 * 60 * 1000;
+
+    const cutoffTime = Date.now() - retentionMs;
+
+    const snapshot = await db
+      .collection("complaints")
+      .where("status", "==", "solved")
+      .get();
+
+    let deletedCount = 0;
+    let failedCount = 0;
+
+    for (const complaintDoc of snapshot.docs) {
+      const complaint = complaintDoc.data();
+
+      if (complaint.mediaDeletionStatus === "completed") {
+        continue;
+      }
+
+      const solvedAt = complaint.solvedAt;
+
+      if (
+        !solvedAt ||
+        typeof solvedAt.toMillis !== "function" ||
+        solvedAt.toMillis() > cutoffTime
+      ) {
+        continue;
+      }
+
+      const complaintId = complaintDoc.id;
+      const wardId = complaint.wardId;
+
+      if (!wardId) {
+        console.error(
+          "Media deletion skipped: missing Ward ID",
+          complaintId
+        );
+        continue;
+      }
+
+      const media = complaint.media || {};
+
+      const images = Array.isArray(media.images)
+        ? media.images
+        : [];
+
+      const video = media.video || null;
+
+      const mediaFiles = [
+        ...images,
+        ...(video ? [video] : [])
+      ];
+
+      try {
+        await complaintDoc.ref.update({
+          mediaDeletionStatus: "processing",
+          mediaDeletionStartedAt: FieldValue.serverTimestamp()
+        });
+
+        for (const mediaFile of mediaFiles) {
+          const filePath = mediaFile?.path;
+
+          if (!filePath) {
+            throw new Error(
+              "Media file path is missing."
+            );
+          }
+
+          const expectedPrefix =
+            `complaints/${wardId}/${complaintId}/`;
+
+          if (!filePath.startsWith(expectedPrefix)) {
+            throw new Error(
+              "Invalid media path. Deletion blocked."
+            );
+          }
+
+          await bucket
+            .file(filePath)
+            .delete({
+              ignoreNotFound: true
+            });
+        }
+
+        // Keep complaint details but remove deleted media references.
+        await complaintDoc.ref.update({
+          media: {
+            images: [],
+            video: null
+          },
+
+          mediaDeletionStatus: "completed",
+          mediaDeletedAt: FieldValue.serverTimestamp(),
+          mediaDeletionError: FieldValue.delete()
+        });
+
+        deletedCount++;
+
+        console.info(
+          "Complaint media deleted successfully:",
+          complaintId
+        );
+
+      } catch (error) {
+        failedCount++;
+
+        console.error(
+          "Complaint media deletion failed:",
+          complaintId,
+          error
+        );
+
+        await complaintDoc.ref.update({
+          mediaDeletionStatus: "failed",
+          mediaDeletionError: String(
+            error.message || error
+          ).slice(0, 500),
+          mediaDeletionLastAttemptAt:
+            FieldValue.serverTimestamp()
+        }).catch((updateError) => {
+          console.error(
+            "Could not save media deletion error:",
+            updateError
+          );
+        });
+      }
+    }
+
+    console.info(
+      "Solved media cleanup finished:",
+      {
+        deletedCount,
+        failedCount
+      }
     );
   }
 );
