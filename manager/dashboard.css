@@ -294,3 +294,105 @@ body {
     flex-direction: column;
   }
 }
+
+/* PARSHAD_MANAGEMENT_STYLES */
+
+.parshad-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.parshad-toolbar input {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+}
+
+.parshad-toolbar input:focus {
+  border-color: #64748b;
+}
+
+.parshad-toolbar span {
+  color: #64748b;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.parshad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.parshad-table th,
+.parshad-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.parshad-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.parshad-table td {
+  color: #334155;
+}
+
+.parshad-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.parshad-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.parshad-status.active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.parshad-status.paused,
+.parshad-status.inactive {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+@media (max-width: 600px) {
+  .parshad-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .parshad-toolbar input {
+    max-width: none;
+  }
+
+  .parshad-table {
+    min-width: 750px;
+  }
+}

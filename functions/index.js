@@ -712,3 +712,53 @@ exports.getParshdV2OwnerDashboardOverview = onCall(
     };
   }
 );
+exports.getParshdV2OwnerParshadList = onCall(
+  {
+    region: REGION,
+    enforceAppCheck: false
+  },
+  async (request) => {
+    const OWNER_UID = "FXiJxBuYW2ObxLtjWeIey9pNOdE3";
+
+    if (
+      !request.auth ||
+      request.auth.uid !== OWNER_UID ||
+      request.auth.token.managerRole !== "owner"
+    ) {
+      throw new HttpsError(
+        "permission-denied",
+        "Owner access required."
+      );
+    }
+
+    const snapshot = await db.collection("parshads").get();
+
+    const parshads = snapshot.docs.map((doc) => {
+      const data = doc.data();
+
+      return {
+        uid: doc.id,
+        name: data.name || "",
+        email: data.email || "",
+        phone: data.phone || data.mobile || "",
+        stateName: data.stateName || "",
+        districtName: data.districtName || "",
+        subdivisionName: data.subdivisionName || "",
+        localBodyName: data.localBodyName || "",
+        wardNumber: data.wardNumber || "",
+        areaName: data.areaName || "",
+        status: data.status || "unknown",
+        approved: data.approved === true,
+        createdAt: data.createdAt?.toDate
+          ? data.createdAt.toDate().toISOString()
+          : null
+      };
+    });
+
+    return {
+      success: true,
+      total: parshads.length,
+      parshads
+    };
+  }
+);

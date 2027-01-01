@@ -81,17 +81,45 @@
         <div class="section-heading">
           <div>
             <h2>Parshad Management</h2>
-            <p>Account management module</p>
+            <p>Registered Parshad accounts and account information</p>
           </div>
+          <button id="refreshParshadsButton" class="refresh-btn">
+            Refresh List
+          </button>
         </div>
 
         <div class="module-card">
-          <h3>Parshad Accounts</h3>
-          <p>
-            Account details, contact information, status controls
-            and management tools will appear here.
-          </p>
-          <span class="module-status">Management module coming next</span>
+          <div class="parshad-toolbar">
+            <input
+              type="search"
+              id="parshadSearch"
+              placeholder="Search name, email, mobile or ward..."
+              aria-label="Search Parshad accounts"
+            >
+            <span id="parshadCount">Loading accounts...</span>
+          </div>
+
+          <div id="parshadNotice" class="notice" role="status"></div>
+
+          <div class="table-wrapper">
+            <table class="parshad-table">
+              <thead>
+                <tr>
+                  <th>Parshad</th>
+                  <th>Contact</th>
+                  <th>Location</th>
+                  <th>Ward</th>
+                  <th>Status</th>
+                  <th>Registered</th>
+                </tr>
+              </thead>
+              <tbody id="parshadTableBody">
+                <tr>
+                  <td colspan="6">Loading Parshad accounts...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

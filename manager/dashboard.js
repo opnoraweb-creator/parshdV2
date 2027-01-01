@@ -105,6 +105,7 @@ async function verifyOwner(user) {
 
   currentOwner = user;
   await loadDashboardData();
+  await loadParshadList();
 
   return true;
 }
@@ -154,3 +155,134 @@ async function initializeDashboard() {
 }
 
 initializeDashboard();
+
+
+
+// PARSHAD_MANAGEMENT_LOGIC
+
+const parshadTableBody = document.getElementById("parshadTableBody");
+const parshadSearch = document.getElementById("parshadSearch");
+const parshadCount = document.getElementById("parshadCount");
+const parshadNotice = document.getElementById("parshadNotice");
+const refreshParshadsButton = document.getElementById("refreshParshadsButton");
+
+let allParshads = [];
+
+function escapeParshadHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function showParshadNotice(message) {
+  parshadNotice.textContent = message;
+  parshadNotice.className = "notice error";
+}
+
+function renderParshads() {
+  const query = parshadSearch.value.trim().toLowerCase();
+
+  const filtered = allParshads.filter((parshad) => {
+    const searchable = [
+      parshad.name,
+      parshad.email,
+      parshad.phone,
+      parshad.wardNumber,
+      parshad.areaName,
+      parshad.districtName,
+      parshad.localBodyName
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(query);
+  });
+
+  parshadCount.textContent =
+    `${filtered.length} of ${allParshads.length} accounts`;
+
+  if (filtered.length === 0) {
+    parshadTableBody.innerHTML =
+      '<tr><td colspan="6">No Parshad accounts found.</td></tr>';
+    return;
+  }
+
+  parshadTableBody.innerHTML = filtered.map((parshad) => {
+    const status = String(parshad.status || "unknown").toLowerCase();
+    const safeStatus = escapeParshadHTML(status);
+    const registered = parshad.createdAt
+      ? new Date(parshad.createdAt).toLocaleDateString("en-IN")
+      : "—";
+
+    return `
+      <tr>
+        <td>
+          <strong>${escapeParshadHTML(parshad.name || "Unnamed")}</strong>
+        </td>
+        <td>
+          ${escapeParshadHTML(parshad.email || "—")}<br>
+          ${escapeParshadHTML(parshad.phone || "—")}
+        </td>
+        <td>
+          ${escapeParshadHTML(parshad.localBodyName || "—")}<br>
+          ${escapeParshadHTML(parshad.districtName || "—")}
+        </td>
+        <td>
+          ${escapeParshadHTML(parshad.wardNumber || "—")}<br>
+          ${escapeParshadHTML(parshad.areaName || "")}
+        </td>
+        <td>
+          <span class="parshad-status ${safeStatus}">
+            ${safeStatus}
+          </span>
+          <br>
+          ${parshad.approved ? "Approved" : "Not approved"}
+        </td>
+        <td>${escapeParshadHTML(registered)}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function loadParshadList() {
+  if (!currentOwner) return;
+
+  refreshParshadsButton.disabled = true;
+  refreshParshadsButton.textContent = "Loading...";
+  parshadCount.textContent = "Loading accounts...";
+  parshadNotice.textContent = "";
+  parshadNotice.className = "notice";
+
+  try {
+    const getParshadList = httpsCallable(
+      functions,
+      "getParshdV2OwnerParshadList"
+    );
+
+    const result = await getParshadList();
+
+    if (!result.data || result.data.success !== true ||
+        !Array.isArray(result.data.parshads)) {
+      throw new Error("Invalid Parshad list response.");
+    }
+
+    allParshads = result.data.parshads;
+    renderParshads();
+
+  } catch (error) {
+    console.error("Parshad list error:", error);
+    parshadCount.textContent = "Unable to load accounts";
+    parshadTableBody.innerHTML =
+      '<tr><td colspan="6">Parshad list load nahi ho saki.</td></tr>';
+    showParshadNotice(error.message || "Parshad list load nahi ho saki.");
+
+  } finally {
+    refreshParshadsButton.disabled = false;
+    refreshParshadsButton.textContent = "Refresh List";
+  }
+}
+
+parshadSearch.addEventListener("input", renderParshads);
+refreshParshadsButton.addEventListener("click", loadParshadList);
