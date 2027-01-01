@@ -226,8 +226,8 @@ function renderParshads() {
           ${escapeParshadHTML(parshad.phone || "—")}
         </td>
         <td>
-          ${escapeParshadHTML(parshad.localBodyName || "—")}<br>
-          ${escapeParshadHTML(parshad.districtName || "—")}
+          Tehsil: ${escapeParshadHTML(parshad.subdivisionName || "—")}<br>
+          District: ${escapeParshadHTML(parshad.districtName || "—")}
         </td>
         <td>
           ${escapeParshadHTML(parshad.wardNumber || "—")}<br>
