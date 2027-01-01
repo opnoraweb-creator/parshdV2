@@ -38,6 +38,21 @@ service cloud.firestore {
         && wardData(wardId).parshadId == request.auth.uid;
     }
 
+    function activeParshad(uid) {
+      return exists(
+        /databases/$(database)/documents/parshads/$(uid)
+      )
+      && get(
+        /databases/$(database)/documents/parshads/$(uid)
+      ).data.status == "active"
+      && get(
+        /databases/$(database)/documents/parshads/$(uid)
+      ).data.approved == true
+      && get(
+        /databases/$(database)/documents/parshads/$(uid)
+      ).data.active != false;
+    }
+
     function validComplaintWard(wardId, parshadId) {
       return wardExists(wardId)
         && wardData(wardId).active == true
@@ -142,7 +157,8 @@ service cloud.firestore {
 
       // Parshad can only read assigned complaints.
       allow get, list: if signedIn()
-        && resource.data.parshadId == request.auth.uid;
+        && resource.data.parshadId == request.auth.uid
+        && activeParshad(request.auth.uid);
 
       // Citizen direct creation disabled.
       // Cloud Function Admin SDK creates complaints.
@@ -177,6 +193,7 @@ service cloud.firestore {
         (
           signedIn()
           && resource.data.parshadId == request.auth.uid
+          && activeParshad(request.auth.uid)
           && request.resource.data.diff(resource.data)
             .affectedKeys()
             .hasOnly([

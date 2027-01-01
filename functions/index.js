@@ -207,6 +207,24 @@ exports.registerCitizenComplaint = onCall(
         );
       }
 
+      const parshadRef = db
+        .collection("parshads")
+        .doc(ward.parshadId);
+
+      const parshadSnapshot = await transaction.get(parshadRef);
+
+      if (
+        !parshadSnapshot.exists ||
+        parshadSnapshot.data().status !== "active" ||
+        parshadSnapshot.data().approved !== true ||
+        parshadSnapshot.data().active === false
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Complaint registration is not available for this Parshad."
+        );
+      }
+
       const lockSnapshot = await transaction.get(lockRef);
 
       if (lockSnapshot.exists) {
@@ -759,6 +777,161 @@ exports.getParshdV2OwnerParshadList = onCall(
       success: true,
       total: parshads.length,
       parshads
+    };
+  }
+);
+
+// =====================================================
+// OWNER: PARSHAD ACCOUNT STATUS MANAGEMENT
+// =====================================================
+
+exports.manageParshdV2OwnerParshad = onCall(
+  {
+    region: REGION,
+    enforceAppCheck: false
+  },
+  async (request) => {
+    const OWNER_UID = "FXiJxBuYW2ObxLtjWeIey9pNOdE3";
+
+    if (
+      !request.auth ||
+      request.auth.uid !== OWNER_UID ||
+      request.auth.token.managerRole !== "owner"
+    ) {
+      throw new HttpsError("permission-denied", "Owner access required.");
+    }
+
+    const targetUid = request.data?.parshadUid;
+    const action = request.data?.action;
+
+    if (
+      typeof targetUid !== "string" ||
+      !targetUid.trim() ||
+      targetUid === OWNER_UID
+    ) {
+      throw new HttpsError("invalid-argument", "Invalid Parshad account.");
+    }
+
+    const allowedActions = ["pause", "resume", "deactivate", "reactivate"];
+
+    if (!allowedActions.includes(action)) {
+      throw new HttpsError("invalid-argument", "Invalid account action.");
+    }
+
+    const parshadRef = db.collection("parshads").doc(targetUid);
+
+    const initialSnapshot = await parshadRef.get();
+
+    if (!initialSnapshot.exists) {
+      throw new HttpsError("not-found", "Parshad account not found.");
+    }
+
+    const initialData = initialSnapshot.data();
+    const wardId = initialData.primaryWardId || initialData.wardId;
+
+    if (
+      typeof wardId !== "string" ||
+      !wardId ||
+      (
+        Array.isArray(initialData.assignedWardIds) &&
+        !initialData.assignedWardIds.includes(wardId)
+      )
+    ) {
+      throw new HttpsError("failed-precondition", "Invalid Ward assignment.");
+    }
+
+    const wardRef = db.collection("wards").doc(wardId);
+
+    const transitions = {
+      pause: { from: "active", to: "paused", disabled: false },
+      resume: { from: "paused", to: "active", disabled: false },
+      deactivate: { from: ["active", "paused"], to: "deactivated", disabled: true },
+      reactivate: { from: "deactivated", to: "active", disabled: false }
+    };
+
+    const transition = transitions[action];
+    const allowedFrom = Array.isArray(transition.from)
+      ? transition.from
+      : [transition.from];
+
+    const auth = getAuth();
+    let authUser = null;
+    let authChanged = false;
+
+    if (action === "deactivate" || action === "reactivate") {
+      authUser = await auth.getUser(targetUid);
+
+      if (authUser.disabled !== transition.disabled) {
+        await auth.updateUser(targetUid, {
+          disabled: transition.disabled
+        });
+        authChanged = true;
+      }
+    }
+
+    try {
+      await db.runTransaction(async (transaction) => {
+        const parshadSnapshot = await transaction.get(parshadRef);
+        const wardSnapshot = await transaction.get(wardRef);
+
+        if (!parshadSnapshot.exists || !wardSnapshot.exists) {
+          throw new HttpsError("not-found", "Parshad or assigned Ward not found.");
+        }
+
+        const parshad = parshadSnapshot.data();
+        const ward = wardSnapshot.data();
+
+        if (
+          ward.parshadId !== targetUid ||
+          (parshad.primaryWardId || parshad.wardId) !== wardId
+        ) {
+          throw new HttpsError("failed-precondition", "Ward ownership mismatch.");
+        }
+
+        if (!allowedFrom.includes(parshad.status || "unknown")) {
+          throw new HttpsError(
+            "failed-precondition",
+            `Cannot ${action} an account with status ${parshad.status || "unknown"}.`
+          );
+        }
+
+        if (
+          (action === "resume" || action === "reactivate") &&
+          parshad.approved !== true
+        ) {
+          throw new HttpsError("failed-precondition", "Account is not approved.");
+        }
+
+        transaction.update(parshadRef, {
+          status: transition.to,
+          active: transition.to === "active",
+          ownerStatusUpdatedAt: FieldValue.serverTimestamp(),
+          ownerStatusUpdatedBy: OWNER_UID
+        });
+
+        transaction.update(wardRef, {
+          active: transition.to === "active",
+          ownerStatusUpdatedAt: FieldValue.serverTimestamp()
+        });
+      });
+    } catch (error) {
+      if (authChanged && authUser) {
+        try {
+          await auth.updateUser(targetUid, {
+            disabled: authUser.disabled
+          });
+        } catch (rollbackError) {
+          console.error("Auth rollback failed:", rollbackError);
+        }
+      }
+
+      throw error;
+    }
+
+    return {
+      success: true,
+      action,
+      status: transition.to
     };
   }
 );

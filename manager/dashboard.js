@@ -205,7 +205,7 @@ function renderParshads() {
 
   if (filtered.length === 0) {
     parshadTableBody.innerHTML =
-      '<tr><td colspan="6">No Parshad accounts found.</td></tr>';
+      '<tr><td colspan="7">No Parshad accounts found.</td></tr>';
     return;
   }
 
@@ -241,6 +241,37 @@ function renderParshads() {
           ${parshad.approved ? "Approved" : "Not approved"}
         </td>
         <td>${escapeParshadHTML(registered)}</td>
+        <td>
+          <div class="parshad-actions">
+            ${
+              status === "active"
+                ? `
+                  <button class="parshad-action-btn pause"
+                    data-action="pause"
+                    data-uid="${escapeParshadHTML(parshad.uid)}">Pause</button>
+                  <button class="parshad-action-btn deactivate"
+                    data-action="deactivate"
+                    data-uid="${escapeParshadHTML(parshad.uid)}">Deactivate</button>
+                `
+                : status === "paused"
+                  ? `
+                    <button class="parshad-action-btn resume"
+                      data-action="resume"
+                      data-uid="${escapeParshadHTML(parshad.uid)}">Resume</button>
+                    <button class="parshad-action-btn deactivate"
+                      data-action="deactivate"
+                      data-uid="${escapeParshadHTML(parshad.uid)}">Deactivate</button>
+                  `
+                  : status === "deactivated"
+                    ? `
+                      <button class="parshad-action-btn reactivate"
+                        data-action="reactivate"
+                        data-uid="${escapeParshadHTML(parshad.uid)}">Reactivate</button>
+                    `
+                    : "—"
+            }
+          </div>
+        </td>
       </tr>
     `;
   }).join("");
@@ -275,7 +306,7 @@ async function loadParshadList() {
     console.error("Parshad list error:", error);
     parshadCount.textContent = "Unable to load accounts";
     parshadTableBody.innerHTML =
-      '<tr><td colspan="6">Parshad list load nahi ho saki.</td></tr>';
+      '<tr><td colspan="7">Parshad list load nahi ho saki.</td></tr>';
     showParshadNotice(error.message || "Parshad list load nahi ho saki.");
 
   } finally {
@@ -286,3 +317,70 @@ async function loadParshadList() {
 
 parshadSearch.addEventListener("input", renderParshads);
 refreshParshadsButton.addEventListener("click", loadParshadList);
+
+// OWNER PARSHAD ACCOUNT ACTION HANDLER
+
+parshadTableBody.addEventListener("click", async (event) => {
+  const button = event.target.closest(".parshad-action-btn");
+  if (!button || button.disabled) return;
+
+  const action = button.dataset.action;
+  const parshadUid = button.dataset.uid;
+
+  const actionLabels = {
+    pause: "pause this Parshad account",
+    resume: "resume this Parshad account",
+    deactivate: "deactivate this Parshad account",
+    reactivate: "reactivate this Parshad account"
+  };
+
+  if (!actionLabels[action] || !parshadUid) return;
+
+  const confirmed = window.confirm(
+    `Are you sure you want to ${actionLabels[action]}?`
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Processing...";
+
+  try {
+    const manageParshad = httpsCallable(
+      functions,
+      "manageParshdV2OwnerParshad"
+    );
+
+    const result = await manageParshad({
+      parshadUid,
+      action
+    });
+
+    if (!result.data || result.data.success !== true) {
+      throw new Error("Account action could not be completed.");
+    }
+
+    const successMessages = {
+      pause: "Parshad account paused successfully.",
+      resume: "Parshad account resumed successfully.",
+      deactivate: "Parshad account deactivated successfully.",
+      reactivate: "Parshad account reactivated successfully."
+    };
+
+    showParshadNotice(successMessages[action]);
+    parshadNotice.className = "notice success";
+
+    await loadParshadList();
+    await loadDashboardData();
+
+  } catch (error) {
+    console.error("Parshad account action error:", error);
+    showParshadNotice(
+      error.message || "Account action failed. Please try again."
+    );
+    await loadParshadList();
+
+  } finally {
+    button.disabled = false;
+  }
+});
