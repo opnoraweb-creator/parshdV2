@@ -1,6 +1,7 @@
 import {
   auth,
-  authPersistenceReady
+  authPersistenceReady,
+  functions
 } from "../js/firebase-config.js";
 
 import {
@@ -10,6 +11,10 @@ import {
   reload,
   getIdTokenResult
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+  httpsCallable
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 import {
   signOut
@@ -119,7 +124,15 @@ async function handleLogin(event) {
       return;
     }
 
-    // Check server-issued Firebase Custom Claims.
+    // Request secure Owner authorization from backend.
+    const authorizeOwner = httpsCallable(
+      functions,
+      "authorizeParshdV2Owner"
+    );
+
+    await authorizeOwner();
+
+    // Refresh and check server-issued Owner Custom Claim.
     const tokenResult = await getIdTokenResult(user, true);
 
     if (tokenResult.claims.managerRole !== "owner") {
