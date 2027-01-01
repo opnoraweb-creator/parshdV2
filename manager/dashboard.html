@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager Dashboard | Parshd</title>
+  <link rel="stylesheet" href="./dashboard.css">
+</head>
+<body>
+
+  <div class="app">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>PARSHD</h2>
+        <span>Owner Control Center</span>
+      </div>
+
+      <nav>
+        <a href="#overview" class="nav-link active">Overview</a>
+        <a href="#parshads" class="nav-link">Parshad Management</a>
+        <a href="#payments" class="nav-link">Payments</a>
+        <a href="#settings" class="nav-link">Settings</a>
+      </nav>
+
+      <button id="logoutButton" class="logout-btn">
+        Logout
+      </button>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <h1>Manager Dashboard</h1>
+          <p>Platform overview and management</p>
+        </div>
+        <div class="owner-info">
+          <span>SUPER ADMIN</span>
+          <strong>Platform Owner</strong>
+        </div>
+      </header>
+
+      <section id="overview" class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Platform Overview</h2>
+            <p>Live Parshad account statistics</p>
+          </div>
+          <button id="refreshButton" class="refresh-btn">
+            Refresh Data
+          </button>
+        </div>
+
+        <div id="dashboardNotice" class="notice" role="status"></div>
+
+        <div class="stats-grid">
+
+          <article class="stat-card">
+            <span>Total Parshads</span>
+            <strong id="totalParshads">—</strong>
+            <small>Registered accounts</small>
+          </article>
+
+          <article class="stat-card">
+            <span>Active Parshads</span>
+            <strong id="activeParshads">—</strong>
+            <small>Currently active</small>
+          </article>
+
+          <article class="stat-card">
+            <span>Approved Accounts</span>
+            <strong id="approvedParshads">—</strong>
+            <small>Approved registrations</small>
+          </article>
+
+        </div>
+      </section>
+
+      <section id="parshads" class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Parshad Management</h2>
+            <p>Account management module</p>
+          </div>
+        </div>
+
+        <div class="module-card">
+          <h3>Parshad Accounts</h3>
+          <p>
+            Account details, contact information, status controls
+            and management tools will appear here.
+          </p>
+          <span class="module-status">Management module coming next</span>
+        </div>
+      </section>
+
+      <section id="payments" class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Payment Management</h2>
+            <p>Subscription and payment overview</p>
+          </div>
+        </div>
+
+        <div class="module-card">
+          Payment management module will be added after account management.
+        </div>
+      </section>
+
+      <section id="settings" class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Platform Settings</h2>
+            <p>Owner control settings</p>
+          </div>
+        </div>
+
+        <div class="module-card">
+          Platform settings will be added in the next development stage.
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script type="module" src="./dashboard.js"></script>
+</body>
+</html>

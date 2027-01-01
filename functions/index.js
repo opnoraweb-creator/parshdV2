@@ -659,7 +659,56 @@ exports.authorizeParshdV2Owner = onCall(
 
     return {
       success: true,
+
       message: "Owner authorization completed."
+    };
+  }
+);
+
+exports.getParshdV2OwnerDashboardOverview = onCall(
+  {
+    region: REGION,
+    enforceAppCheck: false
+  },
+  async (request) => {
+    const OWNER_UID = "FXiJxBuYW2ObxLtjWeIey9pNOdE3";
+
+    if (
+      !request.auth ||
+      request.auth.uid !== OWNER_UID ||
+      request.auth.token.managerRole !== "owner"
+    ) {
+      throw new HttpsError(
+        "permission-denied",
+        "Owner access required."
+      );
+    }
+
+    const snapshot = await db.collection("parshads").get();
+
+    let total = 0;
+    let active = 0;
+    let approved = 0;
+    const statusBreakdown = {};
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      total++;
+
+      const status = data.status || "unknown";
+      statusBreakdown[status] =
+        (statusBreakdown[status] || 0) + 1;
+
+      if (status === "active") active++;
+      if (data.approved === true) approved++;
+    });
+
+    return {
+      success: true,
+      total,
+      active,
+      approved,
+      statusBreakdown
     };
   }
 );
