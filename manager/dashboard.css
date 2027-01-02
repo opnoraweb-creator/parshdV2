@@ -444,3 +444,161 @@ body {
   background: #fee2e2;
   color: #991b1b;
 }
+
+
+/* Owner Control Center: Ward Replacement Requests */
+.replacement-count {
+  margin: 14px 0;
+  color: var(--text-muted, #666);
+  font-size: 14px;
+}
+
+.replacement-list {
+  display: grid;
+  gap: 18px;
+}
+
+.replacement-card {
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.replacement-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.replacement-card-header h3 {
+  margin: 0 0 5px;
+}
+
+.replacement-card-header p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted, #666);
+  overflow-wrap: anywhere;
+}
+
+.replacement-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 12px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.replacement-status.approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.replacement-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.replacement-status.more_info_required {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.replacement-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.replacement-detail-panel {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 9px;
+}
+
+.replacement-detail-panel h4 {
+  margin: 0 0 12px;
+}
+
+.replacement-field {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-color, #eee);
+  font-size: 13px;
+}
+
+.replacement-field:last-child {
+  border-bottom: 0;
+}
+
+.replacement-field span {
+  color: var(--text-muted, #666);
+}
+
+.replacement-field strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.replacement-review-note {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--notice-bg, #f8fafc);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.replacement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.replacement-action {
+  border: 0;
+  border-radius: 7px;
+  padding: 9px 13px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.replacement-action:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.replacement-action.approve {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.replacement-action.more-info {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.replacement-action.reject {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (max-width: 700px) {
+  .replacement-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .replacement-card-header {
+    flex-direction: column;
+  }
+}

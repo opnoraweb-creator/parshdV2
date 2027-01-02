@@ -2,6 +2,7 @@
 import {
   auth,
   db,
+  functions,
   authPersistenceReady
 } from "../js/firebase-config.js";
 
@@ -17,6 +18,10 @@ import {
   runTransaction,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+import {
+  httpsCallable
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 // =====================================================
 // PARSHD V2 — PARSHAD REGISTRATION AUTH
@@ -346,9 +351,11 @@ async function handleRegistration(event) {
 
   let createdUser = null;
   let registrationSaved = false;
+  let registrationData = null;
 
   try {
     const data = getRegistrationData();
+    registrationData = data;
 
     submitting = true;
     setButtonLoading(true);
@@ -399,6 +406,86 @@ async function handleRegistration(event) {
 
   } catch (error) {
     console.error("Parshad registration error:", error);
+
+    // Exact duplicate Ward पर replacement request submit करें।
+    // Callable invoke होने के बाद Auth account preserve रहेगा।
+    const duplicateWardMessage =
+      "यह Ward पहले से registered है। कृपया सही Ward चुनें।";
+
+    if (
+      createdUser &&
+      !registrationSaved &&
+      registrationData &&
+      error?.message === duplicateWardMessage
+    ) {
+      // Network error में भी Auth account delete नहीं होगा।
+      registrationSaved = true;
+
+      let replacementResult;
+
+      try {
+        const submitReplacementRequest = httpsCallable(
+          functions,
+          "submitWardReplacementRequest"
+        );
+
+        replacementResult = await submitReplacementRequest({
+          name: registrationData.name,
+          phone: registrationData.mobile,
+          stateId: registrationData.state.id,
+          districtId: registrationData.district.id,
+          subdivisionId: registrationData.subdivision.id,
+          localBodyId: registrationData.localBody.id,
+          wardNumber: registrationData.wardNumber,
+          areaName: registrationData.areaName
+        });
+
+      } catch (replacementError) {
+        console.error(
+          "Ward replacement request submission could not be confirmed:",
+          replacementError
+        );
+
+        showRegisterNotice(
+          "Ward पहले से registered है, लेकिन Replacement Request का result confirm नहीं हो सका। आपका Auth Account सुरक्षित रखा गया है; कृपया इसी Email से नया registration न करें। Email verification और request status की पुष्टि के लिए Support से संपर्क करें। Approval से पहले कोई payment न करें।",
+          "error"
+        );
+        return;
+      }
+
+      // Request confirmed. Email delivery is a separate step.
+      const existingRequest =
+        replacementResult?.data?.existing === true;
+
+      let verificationWarning = "";
+
+      try {
+        await sendEmailVerification(createdUser);
+      } catch (emailError) {
+        console.error("Replacement verification email failed:", emailError);
+        verificationWarning =
+          " Request दर्ज है, लेकिन verification email अभी नहीं भेजा जा सका। Login page से verification email दोबारा भेजें।";
+      }
+
+      try {
+        await signOut(auth);
+      } catch (signOutError) {
+        console.error("Replacement applicant sign-out failed:", signOutError);
+      }
+
+      showRegisterNotice(
+        (existingRequest
+          ? "इस Ward के लिए आपकी Replacement Request पहले से दर्ज है।"
+          : "यह Ward पहले से registered है। आपकी Replacement Request दर्ज हो गई है।") +
+        " Request की जाँच के बाद निर्णय की सूचना मिलेगी। Approval से पहले कोई payment न करें। Verification में लगभग 48 घंटे लग सकते हैं। Inbox के साथ Spam/Junk भी चेक करें।" +
+        verificationWarning +
+        " फिर Login करके status देखें।",
+        "success"
+      );
+
+      $("registerForm").reset();
+      return;
+    }
 
     // यदि Auth account बन गया लेकिन Firestore save fail हुआ,
     // तो newly-created Auth account rollback करने का प्रयास।

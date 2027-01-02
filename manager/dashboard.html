@@ -19,6 +19,7 @@
       <nav>
         <a href="#overview" class="nav-link active">Overview</a>
         <a href="#parshads" class="nav-link">Parshad Management</a>
+        <a href="#replacementRequests" class="nav-link">Replacement Requests</a>
         <a href="#payments" class="nav-link">Payments</a>
         <a href="#settings" class="nav-link">Settings</a>
       </nav>
@@ -121,6 +122,24 @@
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section id="replacementRequests" class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Ward Replacement Requests</h2>
+            <p>Review requests submitted by applicants for already-registered wards.</p>
+          </div>
+          <button id="refreshReplacementRequestsButton" class="refresh-btn" type="button">
+            Refresh Requests
+          </button>
+        </div>
+
+        <div id="replacementRequestsNotice" class="notice" role="status"></div>
+        <div id="replacementRequestsCount" class="replacement-count">Loading requests...</div>
+        <div id="replacementRequestsList" class="replacement-list">
+          <p class="empty-state">Loading replacement requests...</p>
         </div>
       </section>
 

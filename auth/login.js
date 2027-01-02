@@ -2,8 +2,13 @@
 import {
   auth,
   db,
+  functions,
   authPersistenceReady
 } from "../js/firebase-config.js";
+
+import {
+  httpsCallable
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 import {
   signInWithEmailAndPassword,
@@ -143,6 +148,23 @@ async function handleLogin(event) {
     const parshadSnap = await getDoc(parshadRef);
 
     if (!parshadSnap.exists()) {
+      const getReplacementStatus = httpsCallable(
+        functions,
+        "getMyWardReplacementRequestForLogin"
+      );
+
+      const result = await getReplacementStatus({});
+      const replacement = result.data || {};
+
+      if (replacement.success && replacement.found) {
+        showNotice(
+          replacement.message ||
+            "आपकी Ward replacement request की स्थिति उपलब्ध है।",
+          "success"
+        );
+        return;
+      }
+
       throw new Error(
         "इस Account का Parshad Profile नहीं मिला। Support से संपर्क करें।"
       );

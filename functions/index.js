@@ -22,11 +22,18 @@ const {
   FieldValue
 } = require("firebase-admin/firestore");
 
-initializeApp();
+initializeApp({
+  storageBucket: "parshdv2.firebasestorage.app"
+});
 
 const db = getFirestore();
 const bucket = getStorage().bucket();
 const REGION = "asia-south1";
+const { createOwnerWardEditor } = require("./owner/ward-editor");
+
+const {
+  createReplacementRequests
+} = require("./owner/replacement-requests");
 
 // =====================================================
 // HELPERS
@@ -935,3 +942,45 @@ exports.manageParshdV2OwnerParshad = onCall(
     };
   }
 );
+
+// =====================================================
+// OWNER: WARD LOCATION EDITOR
+// =====================================================
+
+exports.updateParshdV2OwnerWard = createOwnerWardEditor({
+  onCall,
+  HttpsError,
+  db,
+  FieldValue,
+  REGION,
+  OWNER_UID: "FXiJxBuYW2ObxLtjWeIey9pNOdE3"
+});
+
+// =====================================================
+// OWNER: WARD REPLACEMENT REQUESTS
+// =====================================================
+
+const replacementRequests = createReplacementRequests({
+  onCall,
+  HttpsError,
+  db,
+  FieldValue,
+  REGION,
+  OWNER_UID: "FXiJxBuYW2ObxLtjWeIey9pNOdE3",
+  getAuth
+});
+
+exports.submitWardReplacementRequest =
+  replacementRequests.submitRequest;
+
+exports.getMyWardReplacementRequest =
+  replacementRequests.getMyRequest;
+
+exports.getMyWardReplacementRequestForLogin =
+  replacementRequests.getMyRequestForLogin;
+
+exports.getParshdV2OwnerReplacementRequests =
+  replacementRequests.getOwnerRequests;
+
+exports.reviewParshdV2OwnerReplacementRequest =
+  replacementRequests.reviewOwnerRequest;

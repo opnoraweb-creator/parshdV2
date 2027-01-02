@@ -106,6 +106,7 @@ async function verifyOwner(user) {
   currentOwner = user;
   await loadDashboardData();
   await loadParshadList();
+  await loadReplacementRequests();
 
   return true;
 }
@@ -384,3 +385,260 @@ parshadTableBody.addEventListener("click", async (event) => {
     button.disabled = false;
   }
 });
+
+
+// ------------------------------------------------------------
+// OWNER: WARD REPLACEMENT REQUESTS
+// ------------------------------------------------------------
+
+const replacementRequestsList = document.getElementById("replacementRequestsList");
+const replacementRequestsCount = document.getElementById("replacementRequestsCount");
+const replacementRequestsNotice = document.getElementById("replacementRequestsNotice");
+const refreshReplacementRequestsButton = document.getElementById("refreshReplacementRequestsButton");
+
+let allReplacementRequests = [];
+
+function showReplacementNotice(message, type = "info") {
+  if (!replacementRequestsNotice) return;
+  replacementRequestsNotice.textContent = message;
+  replacementRequestsNotice.className = `notice ${type}`;
+  replacementRequestsNotice.style.display = "block";
+}
+
+function clearReplacementNotice() {
+  if (!replacementRequestsNotice) return;
+  replacementRequestsNotice.textContent = "";
+  replacementRequestsNotice.style.display = "none";
+}
+
+function replacementDate(value) {
+  if (!value) return "—";
+
+  let date = null;
+  if (typeof value === "string" || typeof value === "number") {
+    date = new Date(value);
+  } else if (typeof value.toDate === "function") {
+    date = value.toDate();
+  } else if (typeof value.seconds === "number") {
+    date = new Date(value.seconds * 1000);
+  }
+
+  return date && !Number.isNaN(date.getTime())
+    ? date.toLocaleString()
+    : "—";
+}
+
+function replacementField(label, value) {
+  return `
+    <div class="replacement-field">
+      <span>${escapeParshadHTML(label)}</span>
+      <strong>${escapeParshadHTML(value ?? "—")}</strong>
+    </div>
+  `;
+}
+
+function renderReplacementRequests() {
+  if (!replacementRequestsList || !replacementRequestsCount) return;
+
+  replacementRequestsCount.textContent =
+    `${allReplacementRequests.length} replacement request(s)`;
+
+  if (!allReplacementRequests.length) {
+    replacementRequestsList.innerHTML =
+      '<p class="empty-state">No ward replacement requests found.</p>';
+    return;
+  }
+
+  replacementRequestsList.innerHTML = allReplacementRequests.map((request) => {
+    const applicant = request.applicant || {};
+    const old = request.currentParshad || {};
+    const status = applicant.status || "pending";
+    const requestId = escapeParshadHTML(request.requestId || "");
+
+    const canReview = ["pending", "more_info_required"].includes(status);
+
+    const actions = canReview ? `
+      <div class="replacement-actions">
+        <button type="button" class="replacement-action approve"
+          data-replacement-action="approve" data-request-id="${requestId}">
+          Approve
+        </button>
+        <button type="button" class="replacement-action more-info"
+          data-replacement-action="more_info" data-request-id="${requestId}">
+          Request More Info
+        </button>
+        <button type="button" class="replacement-action reject"
+          data-replacement-action="reject" data-request-id="${requestId}">
+          Reject
+        </button>
+      </div>
+    ` : "";
+
+    return `
+      <article class="replacement-card">
+        <div class="replacement-card-header">
+          <div>
+            <h3>${escapeParshadHTML(applicant.name || "Applicant")}</h3>
+            <p>Request ID: ${requestId}</p>
+          </div>
+          <span class="replacement-status ${escapeParshadHTML(status)}">
+            ${escapeParshadHTML(status.replaceAll("_", " "))}
+          </span>
+        </div>
+
+        <div class="replacement-details-grid">
+          <div class="replacement-detail-panel">
+            <h4>New Applicant</h4>
+            ${replacementField("Name", applicant.name)}
+            ${replacementField("Email", applicant.email)}
+            ${replacementField("Phone", applicant.phone)}
+            ${replacementField("Email Verified", applicant.emailVerified ? "Yes" : "No")}
+          </div>
+
+          <div class="replacement-detail-panel">
+            <h4>Existing Parshad</h4>
+            ${replacementField("Name", old.name)}
+            ${replacementField("Email", old.email)}
+            ${replacementField("Phone", old.phone)}
+            ${replacementField("Account Status", old.status)}
+          </div>
+
+          <div class="replacement-detail-panel">
+            <h4>Ward Details</h4>
+            ${replacementField("State", applicant.stateName)}
+            ${replacementField("District", applicant.districtName)}
+            ${replacementField("Subdivision / Tehsil", applicant.subdivisionName)}
+            ${replacementField("Local Body", applicant.localBodyName)}
+            ${replacementField("Ward Number", applicant.wardNumber)}
+            ${replacementField("Area", applicant.areaName)}
+            ${replacementField("Submitted", replacementDate(applicant.createdAt))}
+          </div>
+        </div>
+
+        ${applicant.reviewNote ? `
+          <div class="replacement-review-note">
+            <strong>Previous review note:</strong>
+            ${escapeParshadHTML(applicant.reviewNote)}
+          </div>
+        ` : ""}
+
+        ${actions}
+      </article>
+    `;
+  }).join("");
+}
+
+async function loadReplacementRequests() {
+  if (!replacementRequestsList) return;
+
+  clearReplacementNotice();
+  replacementRequestsList.innerHTML =
+    '<p class="empty-state">Loading replacement requests...</p>';
+
+  if (refreshReplacementRequestsButton) {
+    refreshReplacementRequestsButton.disabled = true;
+  }
+
+  try {
+    const callable = httpsCallable(
+      functions,
+      "getParshdV2OwnerReplacementRequests"
+    );
+
+    const result = await callable({});
+    allReplacementRequests = Array.isArray(result.data?.requests)
+      ? result.data.requests
+      : [];
+
+    renderReplacementRequests();
+  } catch (error) {
+    console.error("Replacement request loading failed:", error);
+    replacementRequestsList.innerHTML =
+      '<p class="empty-state">Could not load replacement requests.</p>';
+    showReplacementNotice(
+      error.message || "Unable to load replacement requests.",
+      "error"
+    );
+  } finally {
+    if (refreshReplacementRequestsButton) {
+      refreshReplacementRequestsButton.disabled = false;
+    }
+  }
+}
+
+if (refreshReplacementRequestsButton) {
+  refreshReplacementRequestsButton.addEventListener(
+    "click",
+    loadReplacementRequests
+  );
+}
+
+if (replacementRequestsList) {
+  replacementRequestsList.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-replacement-action]");
+    if (!button || button.disabled) return;
+
+    const action = button.dataset.replacementAction;
+    const requestId = button.dataset.requestId;
+
+    if (!requestId || !["approve", "reject", "more_info"].includes(action)) {
+      return;
+    }
+
+    let note = "";
+
+    if (action === "reject" || action === "more_info") {
+      note = window.prompt(
+        action === "reject"
+          ? "Enter the reason for rejection:"
+          : "Enter the additional information required:"
+      );
+
+      if (note === null) return;
+      note = note.trim();
+
+      if (!note) {
+        showReplacementNotice("A review note is required for this action.", "error");
+        return;
+      }
+    }
+
+    const actionLabel = {
+      approve: "approve this replacement request",
+      reject: "reject this replacement request",
+      more_info: "request more information"
+    }[action];
+
+    if (!window.confirm(`Are you sure you want to ${actionLabel}?`)) return;
+
+    button.disabled = true;
+
+    try {
+      const callable = httpsCallable(
+        functions,
+        "reviewParshdV2OwnerReplacementRequest"
+      );
+
+      const result = await callable({
+        requestId,
+        action,
+        ...(note ? { note } : {})
+      });
+
+      showReplacementNotice(
+        result.data?.message || "Request review completed.",
+        "success"
+      );
+
+      await loadReplacementRequests();
+    } catch (error) {
+      console.error("Replacement request review failed:", error);
+      showReplacementNotice(
+        error.message || "Could not review this request.",
+        "error"
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
