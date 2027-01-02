@@ -486,7 +486,10 @@ function renderReplacementRequests() {
           </span>
         </div>
 
-        <div class="replacement-details-grid">
+        <details class="replacement-details" ${canReview ? "open" : ""}>
+          <summary>View / Hide Details</summary>
+          <div class="replacement-details-content">
+            <div class="replacement-details-grid">
           <div class="replacement-detail-panel">
             <h4>New Applicant</h4>
             ${replacementField("Name", applicant.name)}
@@ -522,7 +525,9 @@ function renderReplacementRequests() {
           </div>
         ` : ""}
 
-        ${actions}
+            ${actions}
+          </div>
+        </details>
       </article>
     `;
   }).join("");

@@ -510,6 +510,28 @@ body {
   color: #92400e;
 }
 
+.replacement-details {
+  margin-top: 2px;
+}
+
+.replacement-details > summary {
+  display: inline-block;
+  cursor: pointer;
+  color: var(--primary-color, #2563eb);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 0;
+  user-select: none;
+}
+
+.replacement-details > summary:hover {
+  text-decoration: underline;
+}
+
+.replacement-details-content {
+  margin-top: 10px;
+}
+
 .replacement-details-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
