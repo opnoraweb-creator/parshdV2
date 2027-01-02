@@ -47,6 +47,29 @@ function showRegisterNotice(message, type = "error") {
   element.style.display = "block";
 }
 
+function showReplacementModal(message) {
+  const modal = $("replacementModal");
+  const messageElement = $("replacementModalMessage");
+  const closeButton = $("closeReplacementModal");
+
+  if (!modal || !messageElement || !closeButton) {
+    showRegisterNotice(message, "success");
+    return;
+  }
+
+  messageElement.textContent = message;
+  modal.classList.add("is-open");
+  closeButton.onclick = () => {
+    modal.classList.remove("is-open");
+  };
+  modal.onclick = event => {
+    if (event.target === modal) {
+      modal.classList.remove("is-open");
+    }
+  };
+  closeButton.focus();
+}
+
 function clearRegisterNotice() {
   const element = $("registerNotice");
 
@@ -473,14 +496,14 @@ async function handleRegistration(event) {
         console.error("Replacement applicant sign-out failed:", signOutError);
       }
 
-      showRegisterNotice(
+      showReplacementModal(
         (existingRequest
           ? "इस Ward के लिए आपकी Replacement Request पहले से दर्ज है।"
           : "यह Ward पहले से registered है। आपकी Replacement Request दर्ज हो गई है।") +
-        " Request की जाँच के बाद निर्णय की सूचना मिलेगी। Approval से पहले कोई payment न करें। Verification में लगभग 48 घंटे लग सकते हैं। Inbox के साथ Spam/Junk भी चेक करें।" +
-        verificationWarning +
-        " फिर Login करके status देखें।",
-        "success"
+        (verificationWarning
+          ? "\n\nVerification email अभी नहीं भेजी जा सकी। Login page से Resend Verification Email दबाकर दोबारा भेजें। Inbox, Spam और Junk Folder भी चेक करें।"
+          : "\n\nFirebase verification email भेजी गई है। Email Inbox के साथ Spam और Junk Folder भी ज़रूर चेक करें। Verification link खोलकर अपना email verify करें।") +
+        "\n\nइसके बाद Login page पर अपनी request का status देखें। Approval से पहले कोई payment न करें।"
       );
 
       $("registerForm").reset();
